@@ -43,13 +43,33 @@ prompt_manager = PromptManager()
 
 
 def get_dashboard_analysis_prompt():
-    """Get the 3PAR dashboard analysis prompt."""
-    return prompt_manager.load_prompt("threepar_dashboard")
+    """Get the 3PAR dashboard analysis prompt (legacy, uses PROD defaults)."""
+    from config import SYSTEMS, SYSTEM_NAME
+    cfg = SYSTEMS.get("PROD", {})
+    spec_context = get_system_spec_context()
+    return prompt_manager.format_prompt(
+        "threepar_dashboard",
+        system_key="PROD",
+        system_name=SYSTEM_NAME,
+        host=cfg.get("host", ""),
+        model=cfg.get("model", ""),
+        spec_context=spec_context,
+    )
 
 
 def get_alerts_analysis_prompt():
-    """Get the 3PAR alerts analysis prompt."""
-    return prompt_manager.load_prompt("threepar_alerts")
+    """Get the 3PAR alerts analysis prompt (legacy, uses PROD defaults)."""
+    from config import SYSTEMS, SYSTEM_NAME
+    cfg = SYSTEMS.get("PROD", {})
+    spec_context = get_system_spec_context()
+    return prompt_manager.format_prompt(
+        "threepar_alerts",
+        system_key="PROD",
+        system_name=SYSTEM_NAME,
+        host=cfg.get("host", ""),
+        model=cfg.get("model", ""),
+        spec_context=spec_context,
+    )
 
 
 def get_system_spec_context(system_key=None):

@@ -16,18 +16,21 @@ SYSTEMS = {
     "PROD": {
         "name": "HQSSSCP3PAR01",
         "host": "https://10.252.224.67:8443",
+        "model": "HPE_3PAR 8200",
         "system_id": "2FF70002AC02298A",
         "session_file": BASE_DIR / "threepar_session.json",
     },
     "DR": {
         "name": "TWDSSCP3PAR01",
         "host": "https://10.247.64.46:8443",
+        "model": "HPE_3PAR 8200",
         "system_id": None,  # Auto-discovered on first fetch
         "session_file": BASE_DIR / "threepar_session_dr.json",
     },
     "UAT": {
         "name": "TWDSSCP3PAR02",
         "host": "https://10.247.64.92:8443",
+        "model": "HPE_3PAR 8200",
         "system_id": None,  # Auto-discovered on first fetch
         "session_file": BASE_DIR / "threepar_session_uat.json",
     },

@@ -26,7 +26,7 @@ from fetch_system_spec import fetch_system_specs
 from dingtalk_sender import send_via_webhook
 from threepar_token_manager import ThreeParTokenManager
 from config import SYSTEMS, SYSTEM_NAME, MEDIA_DIR
-from prompt_manager import get_dashboard_analysis_prompt, get_alerts_analysis_prompt
+from prompt_manager import prompt_manager
 
 # DashScope client
 from openai import OpenAI
@@ -144,7 +144,7 @@ def _build_multi_spec_text(results):
 # Playwright capture (per system)
 # ---------------------------------------------------------------------------
 
-async def capture_all_for_system(system_key):
+async def capture_all_for_system(system_key, spec_data=None):
     """Capture dashboard + alerts screenshots and DOM metrics for one system."""
     cfg = SYSTEMS[system_key]
     host = cfg["host"]
@@ -237,14 +237,14 @@ async def capture_all_for_system(system_key):
     # AI analysis — dashboard
     if dash_path:
         print(f"  [{system_key}] AI analyzing dashboard...")
-        ai_dash = await asyncio.to_thread(analyze_dashboard, dash_path)
+        ai_dash = await asyncio.to_thread(analyze_dashboard, dash_path, system_key, spec_data)
     else:
         ai_dash = {"error": "No screenshot"}
 
     # AI analysis — alerts
     if alerts_path:
         print(f"  [{system_key}] AI analyzing alerts...")
-        ai_alerts = await asyncio.to_thread(analyze_alerts, alerts_path)
+        ai_alerts = await asyncio.to_thread(analyze_alerts, alerts_path, system_key, spec_data)
     else:
         ai_alerts = {"error": "No screenshot"}
 
@@ -387,6 +387,7 @@ def _encode_image(path):
 
 
 def _call_ai(messages):
+    """Send multimodal messages to AI and parse JSON response."""
     try:
         completion = ai_client.chat.completions.create(
             model="qwen3.5-flash", messages=messages
@@ -401,21 +402,27 @@ def _call_ai(messages):
         return {"error": f"AI API exception: {e}"}
 
 
-def _build_prompt(base_prompt, system_key, spec_data):
-    """Build AI prompt with system spec context injected."""
+def _build_system_spec_context(system_key, spec_data):
+    """Build spec context string for a single system's AI prompt."""
     from prompt_manager import _format_single_summary
-    lines = [base_prompt, f"\n## {system_key} System Spec Context"]
     if spec_data:
         summary = _format_single_summary(spec_data)
-        if summary:
-            lines.append(summary)
-    else:
-        lines.append(f"  [{system_key}] System spec data not available")
-    return "\n".join(lines)
+        return summary
+    return f"  [{system_key}] System spec data not available"
 
 
-def analyze_dashboard(screenshot_path):
-    prompt = get_dashboard_analysis_prompt()
+def analyze_dashboard(screenshot_path, system_key, spec_data):
+    """Analyze dashboard screenshot using prompt from prompts/ dir."""
+    spec_context = _build_system_spec_context(system_key, spec_data)
+    cfg = SYSTEMS.get(system_key, {})
+    prompt = prompt_manager.format_prompt(
+        "threepar_dashboard",
+        system_key=system_key,
+        system_name=cfg.get("name", "?"),
+        host=cfg.get("host", "?"),
+        model=cfg.get("model", "?"),
+        spec_context=spec_context,
+    )
     image_b64 = _encode_image(screenshot_path)
     messages = [{"role": "user", "content": [
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
@@ -424,8 +431,18 @@ def analyze_dashboard(screenshot_path):
     return _call_ai(messages)
 
 
-def analyze_alerts(screenshot_path):
-    prompt = get_alerts_analysis_prompt()
+def analyze_alerts(screenshot_path, system_key, spec_data):
+    """Analyze alerts screenshot using prompt from prompts/ dir."""
+    spec_context = _build_system_spec_context(system_key, spec_data)
+    cfg = SYSTEMS.get(system_key, {})
+    prompt = prompt_manager.format_prompt(
+        "threepar_alerts",
+        system_key=system_key,
+        system_name=cfg.get("name", "?"),
+        host=cfg.get("host", "?"),
+        model=cfg.get("model", "?"),
+        spec_context=spec_context,
+    )
     image_b64 = _encode_image(screenshot_path)
     messages = [{"role": "user", "content": [
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
@@ -657,7 +674,7 @@ async def run_capture_and_report(all_specs):
         print(f"Processing {key}")
         print(f"{'=' * 60}")
         try:
-            capture_result = await capture_all_for_system(key)
+            capture_result = await capture_all_for_system(key, all_specs.get(key, {}))
             if capture_result:
                 spec_data = all_specs.get(key, {})
                 report = build_per_system_report(capture_result, spec_data)
