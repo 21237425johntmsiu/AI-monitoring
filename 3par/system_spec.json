@@ -1,423 +1,1204 @@
 {
-  "system_key": "PROD",
-  "name": "HQSSSCP3PAR01",
-  "host": "https://10.252.224.67:8443",
-  "fetch_time": "2026-05-14 16:16:52 CST",
-  "system_id": "2FF70002AC02298A",
-  "system": {
-    "name": "HQSSSCP3PAR01",
-    "model": "HPE_3PAR 8200",
-    "serialNumber": "7CE848P14U",
-    "state": "Normal",
-    "systemWWN": "2FF70002AC02298A"
-  },
-  "control_nodes": {
-    "total": 2,
-    "nodes": [
-      {
-        "name": "7CE848P14U-0",
-        "nodeID": 0,
+  "fetch_time": "2026-05-14 17:16:19 CST",
+  "systems": {
+    "PROD": {
+      "system_key": "PROD",
+      "name": "HQSSSCP3PAR01",
+      "host": "https://10.252.224.67:8443",
+      "fetch_time": "2026-05-14 17:16:07 CST",
+      "system_id": "2FF70002AC02298A",
+      "system": {
+        "name": "HQSSSCP3PAR01",
+        "model": "HPE_3PAR 8200",
+        "serialNumber": "7CE848P14U",
         "state": "Normal",
-        "status": "OK",
-        "online": true,
-        "master": false,
-        "inCluster": true,
-        "model": "HP_3PAR  8200",
-        "serialNumber": "PFLKQB3LMBI09Z",
-        "cacheEnabledPct": 100,
-        "systemLED": "GREEN_BLNK",
-        "serviceLED": "OFF",
-        "kernelVersion": {
-          "full": "3.3.1",
-          "fullWithoutPatches": "3.3.1",
-          "base": "3.3.1"
-        },
-        "biosVersion": {
-          "full": "5.5.7",
-          "fullWithoutPatches": "5.5.7",
-          "base": "5.5.7"
-        },
-        "uptime": {
-          "iso8601DateTime": "2026-04-30T02:55:01.000+0800",
-          "localizedDateTime": "Apr 30, 2026 2:55:01 AM HKT"
-        }
+        "systemWWN": "2FF70002AC02298A"
       },
-      {
-        "name": "7CE848P14U-1",
-        "nodeID": 1,
-        "state": "Normal",
-        "status": "OK",
-        "online": true,
-        "master": true,
-        "inCluster": true,
-        "model": "HP_3PAR  8200",
-        "serialNumber": "PFLKQB3LMBI13X",
-        "cacheEnabledPct": 100,
-        "systemLED": "GREEN_BLNK",
-        "serviceLED": "OFF",
-        "kernelVersion": {
-          "full": "3.3.1",
-          "fullWithoutPatches": "3.3.1",
-          "base": "3.3.1"
-        },
-        "biosVersion": {
-          "full": "5.5.7",
-          "fullWithoutPatches": "5.5.7",
-          "base": "5.5.7"
-        },
-        "uptime": {
-          "iso8601DateTime": "2025-10-23T04:07:35.000+0800",
-          "localizedDateTime": "Oct 23, 2025 4:07:35 AM HKT"
-        }
+      "control_nodes": {
+        "total": 2,
+        "nodes": [
+          {
+            "name": "7CE848P14U-0",
+            "nodeID": 0,
+            "state": "Normal",
+            "status": "OK",
+            "online": true,
+            "master": false,
+            "inCluster": true,
+            "model": "HP_3PAR  8200",
+            "serialNumber": "PFLKQB3LMBI09Z",
+            "cacheEnabledPct": 100,
+            "systemLED": "GREEN_BLNK",
+            "serviceLED": "OFF",
+            "kernelVersion": {
+              "full": "3.3.1",
+              "fullWithoutPatches": "3.3.1",
+              "base": "3.3.1"
+            },
+            "biosVersion": {
+              "full": "5.5.7",
+              "fullWithoutPatches": "5.5.7",
+              "base": "5.5.7"
+            },
+            "uptime": {
+              "iso8601DateTime": "2026-04-30T02:55:01.000+0800",
+              "localizedDateTime": "Apr 30, 2026 2:55:01 AM HKT"
+            }
+          },
+          {
+            "name": "7CE848P14U-1",
+            "nodeID": 1,
+            "state": "Normal",
+            "status": "OK",
+            "online": true,
+            "master": true,
+            "inCluster": true,
+            "model": "HP_3PAR  8200",
+            "serialNumber": "PFLKQB3LMBI13X",
+            "cacheEnabledPct": 100,
+            "systemLED": "GREEN_BLNK",
+            "serviceLED": "OFF",
+            "kernelVersion": {
+              "full": "3.3.1",
+              "fullWithoutPatches": "3.3.1",
+              "base": "3.3.1"
+            },
+            "biosVersion": {
+              "full": "5.5.7",
+              "fullWithoutPatches": "5.5.7",
+              "base": "5.5.7"
+            },
+            "uptime": {
+              "iso8601DateTime": "2025-10-23T04:07:35.000+0800",
+              "localizedDateTime": "Oct 23, 2025 4:07:35 AM HKT"
+            }
+          }
+        ]
+      },
+      "control_node_alerts_24h": {
+        "fetch_time": "2026-05-14 17:16:07 UTC+08:00",
+        "since": "2026-05-13 17:16:07 UTC+08:00",
+        "count": 0,
+        "alerts": []
+      },
+      "hosts": {
+        "total": 13,
+        "hosts": [
+          {
+            "name": "HQSSSCPVMS04",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS03",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS05",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS01",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS09",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS10",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS02",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS07",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPD002P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 6375.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPA004P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 23982.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS06",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPD001P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 6425.0,
+            "active_paths": 4
+          },
+          {
+            "name": "HQSSSCPVMS08",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 25006.0,
+            "active_paths": 4
+          }
+        ]
+      },
+      "cpgs": {
+        "total": 7,
+        "cpgs": [
+          {
+            "name": "SSD_r5",
+            "state": "Normal",
+            "raid": "RAID 5",
+            "type": "SSD",
+            "max_gib": 1038,
+            "online_gib": 1026.5,
+            "free_gib": 11.5,
+            "usage_pct": 98.9,
+            "volumes": 1,
+            "compaction": "1:1"
+          },
+          {
+            "name": "SSD_r6",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "SSD",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "CPG_SAS_R6_6D2P",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "FC",
+            "max_gib": 12366,
+            "online_gib": 12334.75,
+            "free_gib": 31.25,
+            "usage_pct": 99.7,
+            "volumes": 10,
+            "compaction": "2:1"
+          },
+          {
+            "name": "CPG_SSD_R5_4D1P",
+            "state": "Normal",
+            "raid": "RAID 5",
+            "type": "SSD",
+            "max_gib": 5544,
+            "online_gib": 5516.25,
+            "free_gib": 27.75,
+            "usage_pct": 99.5,
+            "volumes": 32,
+            "compaction": "1.9:1"
+          },
+          {
+            "name": "SSD_r1",
+            "state": "Normal",
+            "raid": "RAID 1",
+            "type": "SSD",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "FC_r6",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "FC",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "FC_r1",
+            "state": "Normal",
+            "raid": "RAID 1",
+            "type": "FC",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          }
+        ]
+      },
+      "ports": {
+        "total": 14,
+        "ports": [
+          {
+            "name": "0:0:1",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "0:0:2",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "0:3:1",
+            "state": "Offline",
+            "mode": "Peer",
+            "type": "Free",
+            "protocol": "RCIP",
+            "speed": null,
+            "current_speed": null,
+            "connected": "Free"
+          },
+          {
+            "name": "0:1:1",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "0:1:2",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "0:2:1",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "0:2:2",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "1:0:1",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "1:0:2",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "1:3:1",
+            "state": "Offline",
+            "mode": "Peer",
+            "type": "Free",
+            "protocol": "RCIP",
+            "speed": null,
+            "current_speed": null,
+            "connected": "Free"
+          },
+          {
+            "name": "1:1:1",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "1:1:2",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "1:2:1",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "1:2:2",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          }
+        ]
+      },
+      "recent_alerts": {
+        "fetch_time": "2026-05-14 17:16:08 UTC+08:00",
+        "since": "2026-05-14 16:16:08 UTC+08:00",
+        "count": 0,
+        "alerts": []
+      },
+      "active_alerts_24h": {
+        "fetch_time": "2026-05-14 17:16:08 UTC+08:00",
+        "since": "2026-05-13 17:16:08 UTC+08:00",
+        "count": 0,
+        "alerts": []
       }
-    ]
-  },
-  "control_node_alerts_24h": {
-    "fetch_time": "2026-05-14 16:16:52 UTC+08:00",
-    "since": "2026-05-13 16:16:52 UTC+08:00",
-    "count": 0,
-    "alerts": []
-  },
-  "hosts": {
-    "total": 13,
-    "hosts": [
-      {
-        "name": "HQSSSCPVMS04",
+    },
+    "DR": {
+      "system_key": "DR",
+      "name": "TWDSSCP3PAR01",
+      "host": "https://10.247.64.46:8443",
+      "fetch_time": "2026-05-14 17:16:13 CST",
+      "system_id": "2FF70002AC022985",
+      "system": {
+        "name": "TWDSSCP3PAR01",
+        "model": "HPE_3PAR 8200",
+        "serialNumber": "7CE848P14N",
         "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
+        "systemWWN": "2FF70002AC022985"
       },
-      {
-        "name": "HQSSSCPVMS03",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
+      "control_nodes": {
+        "total": 2,
+        "nodes": [
+          {
+            "name": "7CE848P14N-0",
+            "nodeID": 0,
+            "state": "Normal",
+            "status": "OK",
+            "online": true,
+            "master": true,
+            "inCluster": true,
+            "model": "HP_3PAR  8200",
+            "serialNumber": "PFLKQB3LMBI01Q",
+            "cacheEnabledPct": 100,
+            "systemLED": "GREEN_BLNK",
+            "serviceLED": "OFF",
+            "kernelVersion": {
+              "full": "3.3.2",
+              "base": "3.3.2",
+              "fullWithoutPatches": "3.3.2"
+            },
+            "biosVersion": {
+              "full": "5.5.9",
+              "base": "5.5.9",
+              "fullWithoutPatches": "5.5.9"
+            },
+            "uptime": {
+              "iso8601DateTime": "2026-04-11T03:09:04.000+0800",
+              "localizedDateTime": "Apr 11, 2026 3:09:04 AM HKT"
+            }
+          },
+          {
+            "name": "7CE848P14N-1",
+            "nodeID": 1,
+            "state": "Normal",
+            "status": "OK",
+            "online": true,
+            "master": false,
+            "inCluster": true,
+            "model": "HP_3PAR  8200",
+            "serialNumber": "PFLKQB3LMBI0GG",
+            "cacheEnabledPct": 100,
+            "systemLED": "GREEN_BLNK",
+            "serviceLED": "OFF",
+            "kernelVersion": {
+              "full": "3.3.2",
+              "base": "3.3.2",
+              "fullWithoutPatches": "3.3.2"
+            },
+            "biosVersion": {
+              "full": "5.5.9",
+              "base": "5.5.9",
+              "fullWithoutPatches": "5.5.9"
+            },
+            "uptime": {
+              "iso8601DateTime": "2026-04-11T03:10:04.000+0800",
+              "localizedDateTime": "Apr 11, 2026 3:10:04 AM HKT"
+            }
+          }
+        ]
       },
-      {
-        "name": "HQSSSCPVMS05",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
+      "control_node_alerts_24h": {
+        "fetch_time": "2026-05-14 17:16:13 UTC+08:00",
+        "since": "2026-05-13 17:16:13 UTC+08:00",
+        "count": 0,
+        "alerts": []
       },
-      {
-        "name": "HQSSSCPVMS01",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
+      "hosts": {
+        "total": 7,
+        "hosts": [
+          {
+            "name": "TWDSSCPVMS01",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 9660.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPVMS05",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 9660.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPA804P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 8636.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPVMS04",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 9660.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPVMS02",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 9660.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPD801P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 7510.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPVMS03",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 9660.0,
+            "active_paths": 4
+          }
+        ]
       },
-      {
-        "name": "HQSSSCPVMS09",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
+      "cpgs": {
+        "total": 7,
+        "cpgs": [
+          {
+            "name": "SSD_r5",
+            "state": "Normal",
+            "raid": "RAID 5",
+            "type": "SSD",
+            "max_gib": 1038,
+            "online_gib": 1026.5,
+            "free_gib": 11.5,
+            "usage_pct": 98.9,
+            "volumes": 1,
+            "compaction": "1:1"
+          },
+          {
+            "name": "SSD_r1",
+            "state": "Normal",
+            "raid": "RAID 1",
+            "type": "SSD",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "FC_r6",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "FC",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "CPG_SSD_R5_4D1P",
+            "state": "Normal",
+            "raid": "RAID 5",
+            "type": "SSD",
+            "max_gib": 4864,
+            "online_gib": 4831.75,
+            "free_gib": 32.25,
+            "usage_pct": 99.3,
+            "volumes": 35,
+            "compaction": "2.4:1"
+          },
+          {
+            "name": "FC_r1",
+            "state": "Normal",
+            "raid": "RAID 1",
+            "type": "FC",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "SSD_r6",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "SSD",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "CPG_SAS_R6_6D2P",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "FC",
+            "max_gib": 2910,
+            "online_gib": 2898,
+            "free_gib": 12,
+            "usage_pct": 99.6,
+            "volumes": 8,
+            "compaction": "3.5:1"
+          }
+        ]
       },
-      {
-        "name": "HQSSSCPVMS10",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
+      "ports": {
+        "total": 14,
+        "ports": [
+          {
+            "name": "0:0:1",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "0:0:2",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "0:3:1",
+            "state": "Offline",
+            "mode": "Peer",
+            "type": "Free",
+            "protocol": "RCIP",
+            "speed": null,
+            "current_speed": null,
+            "connected": "Free"
+          },
+          {
+            "name": "0:1:1",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "0:1:2",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "0:2:1",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "0:2:2",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "1:0:1",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "1:0:2",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "1:3:1",
+            "state": "Offline",
+            "mode": "Peer",
+            "type": "Free",
+            "protocol": "RCIP",
+            "speed": null,
+            "current_speed": null,
+            "connected": "Free"
+          },
+          {
+            "name": "1:1:1",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "1:1:2",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "1:2:1",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "1:2:2",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          }
+        ]
       },
-      {
-        "name": "HQSSSCPVMS02",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
+      "recent_alerts": {
+        "fetch_time": "2026-05-14 17:16:13 UTC+08:00",
+        "since": "2026-05-14 16:16:13 UTC+08:00",
+        "count": 0,
+        "alerts": []
       },
-      {
-        "name": "HQSSSCPVMS07",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
-      },
-      {
-        "name": "HQSSSCPD002P",
-        "state": "Normal",
-        "os": "RHE Linux 7.x",
-        "exported_gib": 6375.0,
-        "active_paths": 4
-      },
-      {
-        "name": "HQSSSCPA004P",
-        "state": "Normal",
-        "os": "RHE Linux 7.x",
-        "exported_gib": 23982.0,
-        "active_paths": 4
-      },
-      {
-        "name": "HQSSSCPVMS06",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
-      },
-      {
-        "name": "HQSSSCPD001P",
-        "state": "Normal",
-        "os": "RHE Linux 7.x",
-        "exported_gib": 6425.0,
-        "active_paths": 4
-      },
-      {
-        "name": "HQSSSCPVMS08",
-        "state": "Normal",
-        "os": "VMware (ESXi)",
-        "exported_gib": 25006.0,
-        "active_paths": 4
+      "active_alerts_24h": {
+        "fetch_time": "2026-05-14 17:16:13 UTC+08:00",
+        "since": "2026-05-13 17:16:13 UTC+08:00",
+        "count": 0,
+        "alerts": []
       }
-    ]
-  },
-  "cpgs": {
-    "total": 7,
-    "cpgs": [
-      {
-        "name": "SSD_r5",
+    },
+    "UAT": {
+      "system_key": "UAT",
+      "name": "TWDSSCP3PAR02",
+      "host": "https://10.247.64.92:8443",
+      "fetch_time": "2026-05-14 17:16:19 CST",
+      "system_id": "2FF70002AC022981",
+      "system": {
+        "name": "TWDSSCP3PAR02",
+        "model": "HPE_3PAR 8200",
+        "serialNumber": "7CE848P14J",
         "state": "Normal",
-        "raid": "RAID 5",
-        "type": "SSD",
-        "max_gib": 1038,
-        "online_gib": 1026.5,
-        "free_gib": 11.5,
-        "usage_pct": 98.9,
-        "volumes": 1,
-        "compaction": "1:1"
+        "systemWWN": "2FF70002AC022981"
       },
-      {
-        "name": "SSD_r6",
-        "state": "Normal",
-        "raid": "RAID 6",
-        "type": "SSD",
-        "max_gib": 0,
-        "online_gib": 0,
-        "free_gib": 0,
-        "usage_pct": 0,
-        "volumes": 0,
-        "compaction": "—"
+      "control_nodes": {
+        "total": 2,
+        "nodes": [
+          {
+            "name": "7CE848P14J-0",
+            "nodeID": 0,
+            "state": "Normal",
+            "status": "OK",
+            "online": true,
+            "master": true,
+            "inCluster": true,
+            "model": "HP_3PAR  8200",
+            "serialNumber": "PFLKQB3LMBI062",
+            "cacheEnabledPct": 100,
+            "systemLED": "GREEN_BLNK",
+            "serviceLED": "OFF",
+            "kernelVersion": {
+              "fullWithoutPatches": "3.3.2",
+              "full": "3.3.2",
+              "base": "3.3.2"
+            },
+            "biosVersion": {
+              "fullWithoutPatches": "5.5.9",
+              "full": "5.5.9",
+              "base": "5.5.9"
+            },
+            "uptime": {
+              "iso8601DateTime": "2026-04-11T03:08:24.000+0800",
+              "localizedDateTime": "Apr 11, 2026 3:08:24 AM HKT"
+            }
+          },
+          {
+            "name": "7CE848P14J-1",
+            "nodeID": 1,
+            "state": "Normal",
+            "status": "OK",
+            "online": true,
+            "master": false,
+            "inCluster": true,
+            "model": "HP_3PAR  8200",
+            "serialNumber": "PFLKQB3LMBI0MO",
+            "cacheEnabledPct": 100,
+            "systemLED": "GREEN_BLNK",
+            "serviceLED": "OFF",
+            "kernelVersion": {
+              "fullWithoutPatches": "3.3.2",
+              "full": "3.3.2",
+              "base": "3.3.2"
+            },
+            "biosVersion": {
+              "fullWithoutPatches": "5.5.9",
+              "full": "5.5.9",
+              "base": "5.5.9"
+            },
+            "uptime": {
+              "iso8601DateTime": "2026-04-11T03:09:20.000+0800",
+              "localizedDateTime": "Apr 11, 2026 3:09:20 AM HKT"
+            }
+          }
+        ]
       },
-      {
-        "name": "CPG_SAS_R6_6D2P",
-        "state": "Normal",
-        "raid": "RAID 6",
-        "type": "FC",
-        "max_gib": 12366,
-        "online_gib": 12334.75,
-        "free_gib": 31.25,
-        "usage_pct": 99.7,
-        "volumes": 10,
-        "compaction": "2:1"
+      "control_node_alerts_24h": {
+        "fetch_time": "2026-05-14 17:16:19 UTC+08:00",
+        "since": "2026-05-13 17:16:19 UTC+08:00",
+        "count": 0,
+        "alerts": []
       },
-      {
-        "name": "CPG_SSD_R5_4D1P",
-        "state": "Normal",
-        "raid": "RAID 5",
-        "type": "SSD",
-        "max_gib": 5544,
-        "online_gib": 5516.25,
-        "free_gib": 27.75,
-        "usage_pct": 99.5,
-        "volumes": 32,
-        "compaction": "1.9:1"
+      "hosts": {
+        "total": 9,
+        "hosts": [
+          {
+            "name": "TWDSSCPVMS06",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 18432.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPA102P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 16384.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPD101P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 1725.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPVMS07",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 18432.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPVMS09",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 18432.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPD201P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 860.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPVMS08",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 18432.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPVMS10",
+            "state": "Normal",
+            "os": "VMware (ESXi)",
+            "exported_gib": 18432.0,
+            "active_paths": 4
+          },
+          {
+            "name": "TWDSSCPD102P",
+            "state": "Normal",
+            "os": "RHE Linux 7.x",
+            "exported_gib": 1675.0,
+            "active_paths": 4
+          }
+        ]
       },
-      {
-        "name": "SSD_r1",
-        "state": "Normal",
-        "raid": "RAID 1",
-        "type": "SSD",
-        "max_gib": 0,
-        "online_gib": 0,
-        "free_gib": 0,
-        "usage_pct": 0,
-        "volumes": 0,
-        "compaction": "—"
+      "cpgs": {
+        "total": 7,
+        "cpgs": [
+          {
+            "name": "CPG_SSD_R5_4D1P",
+            "state": "Normal",
+            "raid": "RAID 5",
+            "type": "SSD",
+            "max_gib": 4340,
+            "online_gib": 4308,
+            "free_gib": 32,
+            "usage_pct": 99.3,
+            "volumes": 35,
+            "compaction": "3.1:1"
+          },
+          {
+            "name": "SSD_r5",
+            "state": "Normal",
+            "raid": "RAID 5",
+            "type": "SSD",
+            "max_gib": 2060,
+            "online_gib": 2050.5,
+            "free_gib": 9.5,
+            "usage_pct": 99.5,
+            "volumes": 1,
+            "compaction": "1:1"
+          },
+          {
+            "name": "SSD_r6",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "SSD",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "SSD_r1",
+            "state": "Normal",
+            "raid": "RAID 1",
+            "type": "SSD",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "CPG_SAS_R6_8D2P",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "FC",
+            "max_gib": 3694,
+            "online_gib": 3144.25,
+            "free_gib": 549.75,
+            "usage_pct": 85.1,
+            "volumes": 13,
+            "compaction": "3.5:1"
+          },
+          {
+            "name": "FC_r1",
+            "state": "Normal",
+            "raid": "RAID 1",
+            "type": "FC",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          },
+          {
+            "name": "FC_r6",
+            "state": "Normal",
+            "raid": "RAID 6",
+            "type": "FC",
+            "max_gib": 0,
+            "online_gib": 0,
+            "free_gib": 0,
+            "usage_pct": 0,
+            "volumes": 0,
+            "compaction": "—"
+          }
+        ]
       },
-      {
-        "name": "FC_r6",
-        "state": "Normal",
-        "raid": "RAID 6",
-        "type": "FC",
-        "max_gib": 0,
-        "online_gib": 0,
-        "free_gib": 0,
-        "usage_pct": 0,
-        "volumes": 0,
-        "compaction": "—"
+      "ports": {
+        "total": 14,
+        "ports": [
+          {
+            "name": "0:0:1",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "0:0:2",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "0:3:1",
+            "state": "Offline",
+            "mode": "Peer",
+            "type": "Free",
+            "protocol": "RCIP",
+            "speed": null,
+            "current_speed": null,
+            "connected": "Free"
+          },
+          {
+            "name": "0:1:1",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "0:1:2",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "0:2:1",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "0:2:2",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "1:0:1",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "1:0:2",
+            "state": "Ready",
+            "mode": "Target",
+            "type": "Host",
+            "protocol": "FC",
+            "speed": "Auto",
+            "current_speed": "16 Gbps",
+            "connected": "Host"
+          },
+          {
+            "name": "1:3:1",
+            "state": "Offline",
+            "mode": "Peer",
+            "type": "Free",
+            "protocol": "RCIP",
+            "speed": null,
+            "current_speed": null,
+            "connected": "Free"
+          },
+          {
+            "name": "1:1:1",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "1:1:2",
+            "state": "Ready",
+            "mode": "Initiator",
+            "type": "Disk",
+            "protocol": "SAS",
+            "speed": "12 Gbps",
+            "current_speed": "12 Gbps",
+            "connected": "Disk"
+          },
+          {
+            "name": "1:2:1",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          },
+          {
+            "name": "1:2:2",
+            "state": "Ready",
+            "mode": "Peer",
+            "type": "FSVC",
+            "protocol": "FSIP",
+            "speed": "Auto",
+            "current_speed": "10 Gbps",
+            "connected": "FSVC"
+          }
+        ]
       },
-      {
-        "name": "FC_r1",
-        "state": "Normal",
-        "raid": "RAID 1",
-        "type": "FC",
-        "max_gib": 0,
-        "online_gib": 0,
-        "free_gib": 0,
-        "usage_pct": 0,
-        "volumes": 0,
-        "compaction": "—"
+      "recent_alerts": {
+        "fetch_time": "2026-05-14 17:16:19 UTC+08:00",
+        "since": "2026-05-14 16:16:19 UTC+08:00",
+        "count": 0,
+        "alerts": []
+      },
+      "active_alerts_24h": {
+        "fetch_time": "2026-05-14 17:16:19 UTC+08:00",
+        "since": "2026-05-13 17:16:19 UTC+08:00",
+        "count": 0,
+        "alerts": []
       }
-    ]
-  },
-  "ports": {
-    "total": 14,
-    "ports": [
-      {
-        "name": "0:0:1",
-        "state": "Ready",
-        "mode": "Target",
-        "type": "Host",
-        "protocol": "FC",
-        "speed": "Auto",
-        "current_speed": "16 Gbps",
-        "connected": "Host"
-      },
-      {
-        "name": "0:0:2",
-        "state": "Ready",
-        "mode": "Target",
-        "type": "Host",
-        "protocol": "FC",
-        "speed": "Auto",
-        "current_speed": "16 Gbps",
-        "connected": "Host"
-      },
-      {
-        "name": "0:3:1",
-        "state": "Offline",
-        "mode": "Peer",
-        "type": "Free",
-        "protocol": "RCIP",
-        "speed": null,
-        "current_speed": null,
-        "connected": "Free"
-      },
-      {
-        "name": "0:1:1",
-        "state": "Ready",
-        "mode": "Initiator",
-        "type": "Disk",
-        "protocol": "SAS",
-        "speed": "12 Gbps",
-        "current_speed": "12 Gbps",
-        "connected": "Disk"
-      },
-      {
-        "name": "0:1:2",
-        "state": "Ready",
-        "mode": "Initiator",
-        "type": "Disk",
-        "protocol": "SAS",
-        "speed": "12 Gbps",
-        "current_speed": "12 Gbps",
-        "connected": "Disk"
-      },
-      {
-        "name": "0:2:1",
-        "state": "Ready",
-        "mode": "Peer",
-        "type": "FSVC",
-        "protocol": "FSIP",
-        "speed": "Auto",
-        "current_speed": "10 Gbps",
-        "connected": "FSVC"
-      },
-      {
-        "name": "0:2:2",
-        "state": "Ready",
-        "mode": "Peer",
-        "type": "FSVC",
-        "protocol": "FSIP",
-        "speed": "Auto",
-        "current_speed": "10 Gbps",
-        "connected": "FSVC"
-      },
-      {
-        "name": "1:0:1",
-        "state": "Ready",
-        "mode": "Target",
-        "type": "Host",
-        "protocol": "FC",
-        "speed": "Auto",
-        "current_speed": "16 Gbps",
-        "connected": "Host"
-      },
-      {
-        "name": "1:0:2",
-        "state": "Ready",
-        "mode": "Target",
-        "type": "Host",
-        "protocol": "FC",
-        "speed": "Auto",
-        "current_speed": "16 Gbps",
-        "connected": "Host"
-      },
-      {
-        "name": "1:3:1",
-        "state": "Offline",
-        "mode": "Peer",
-        "type": "Free",
-        "protocol": "RCIP",
-        "speed": null,
-        "current_speed": null,
-        "connected": "Free"
-      },
-      {
-        "name": "1:1:1",
-        "state": "Ready",
-        "mode": "Initiator",
-        "type": "Disk",
-        "protocol": "SAS",
-        "speed": "12 Gbps",
-        "current_speed": "12 Gbps",
-        "connected": "Disk"
-      },
-      {
-        "name": "1:1:2",
-        "state": "Ready",
-        "mode": "Initiator",
-        "type": "Disk",
-        "protocol": "SAS",
-        "speed": "12 Gbps",
-        "current_speed": "12 Gbps",
-        "connected": "Disk"
-      },
-      {
-        "name": "1:2:1",
-        "state": "Ready",
-        "mode": "Peer",
-        "type": "FSVC",
-        "protocol": "FSIP",
-        "speed": "Auto",
-        "current_speed": "10 Gbps",
-        "connected": "FSVC"
-      },
-      {
-        "name": "1:2:2",
-        "state": "Ready",
-        "mode": "Peer",
-        "type": "FSVC",
-        "protocol": "FSIP",
-        "speed": "Auto",
-        "current_speed": "10 Gbps",
-        "connected": "FSVC"
-      }
-    ]
-  },
-  "recent_alerts": {
-    "fetch_time": "2026-05-14 16:16:52 UTC+08:00",
-    "since": "2026-05-14 15:16:52 UTC+08:00",
-    "count": 0,
-    "alerts": []
-  },
-  "active_alerts_24h": {
-    "fetch_time": "2026-05-14 16:16:52 UTC+08:00",
-    "since": "2026-05-13 16:16:52 UTC+08:00",
-    "count": 0,
-    "alerts": []
+    }
   }
 }
