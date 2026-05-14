@@ -1,0 +1,353 @@
+======================================================================
+3PAR SSMC System Specifications
+======================================================================
+System Name:    HQSSSCP3PAR01
+System ID:      2FF70002AC02298A
+Fetch Time:     2026-05-14 15:43:33 CST
+
+----------------------------------------------------------------------
+System Details
+----------------------------------------------------------------------
+name                : HQSSSCP3PAR01
+model               : HPE_3PAR 8200
+serialNumber        : 7CE848P14U
+state               : Normal
+
+----------------------------------------------------------------------
+Control Nodes
+----------------------------------------------------------------------
+Total Nodes:    2
+
+  Node:           7CE848P14U-0 (ID: 0)
+  State:          Normal | Status: OK
+  Online:         True | In Cluster: True | Master: False
+  Model:          HP_3PAR  8200
+  Cache:          100% enabled
+  LEDs:           System=GREEN_BLNK, Service=OFF
+  Uptime:         {'iso8601DateTime': '2026-04-30T02:55:02.000+0800', 'localizedDateTime': 'Apr 30, 2026 2:55:02 AM HKT'}
+
+  Node:           7CE848P14U-1 (ID: 1)
+  State:          Normal | Status: OK
+  Online:         True | In Cluster: True | Master: True
+  Model:          HP_3PAR  8200
+  Cache:          100% enabled
+  LEDs:           System=GREEN_BLNK, Service=OFF
+  Uptime:         {'iso8601DateTime': '2025-10-23T04:07:35.000+0800', 'localizedDateTime': 'Oct 23, 2025 4:07:35 AM HKT'}
+
+----------------------------------------------------------------------
+Hosts Summary
+----------------------------------------------------------------------
+Total Hosts:    13
+
+  Name:           HQSSSCPVMS04
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS03
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS05
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS01
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS09
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS10
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS02
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS07
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPD002P
+  State:          Normal
+  OS:             RHE Linux 7.x
+  Exported Size:  6375.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPA004P
+  State:          Normal
+  OS:             RHE Linux 7.x
+  Exported Size:  23982.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS06
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPD001P
+  State:          Normal
+  OS:             RHE Linux 7.x
+  Exported Size:  6425.0 GiB
+  Active Paths:   4
+
+  Name:           HQSSSCPVMS08
+  State:          Normal
+  OS:             VMware (ESXi)
+  Exported Size:  25006.0 GiB
+  Active Paths:   4
+
+----------------------------------------------------------------------
+CPGs (Common Provisioning Groups)
+----------------------------------------------------------------------
+Total CPGs:     7
+
+  Name:           SSD_r5
+  State:          Normal
+  RAID:           RAID 5
+  Type:           SSD
+  Total:          1038.0 GiB
+  Online:         1026.5 GiB
+  Free:           11.5 GiB
+  Usage:          98.9%
+  Volumes:        1
+  Compaction:     1:1
+
+  Name:           SSD_r6
+  State:          Normal
+  RAID:           RAID 6
+  Type:           SSD
+  Total:          0.0 GiB
+  Online:         0.0 GiB
+  Free:           0.0 GiB
+  Usage:          0%
+  Volumes:        0
+  Compaction:     —
+
+  Name:           CPG_SAS_R6_6D2P
+  State:          Normal
+  RAID:           RAID 6
+  Type:           FC
+  Total:          12366.0 GiB
+  Online:         12334.8 GiB
+  Free:           31.2 GiB
+  Usage:          99.7%
+  Volumes:        10
+  Compaction:     2:1
+
+  Name:           CPG_SSD_R5_4D1P
+  State:          Normal
+  RAID:           RAID 5
+  Type:           SSD
+  Total:          5544.0 GiB
+  Online:         5516.2 GiB
+  Free:           27.8 GiB
+  Usage:          99.5%
+  Volumes:        32
+  Compaction:     1.9:1
+
+  Name:           SSD_r1
+  State:          Normal
+  RAID:           RAID 1
+  Type:           SSD
+  Total:          0.0 GiB
+  Online:         0.0 GiB
+  Free:           0.0 GiB
+  Usage:          0%
+  Volumes:        0
+  Compaction:     —
+
+  Name:           FC_r6
+  State:          Normal
+  RAID:           RAID 6
+  Type:           FC
+  Total:          0.0 GiB
+  Online:         0.0 GiB
+  Free:           0.0 GiB
+  Usage:          0%
+  Volumes:        0
+  Compaction:     —
+
+  Name:           FC_r1
+  State:          Normal
+  RAID:           RAID 1
+  Type:           FC
+  Total:          0.0 GiB
+  Online:         0.0 GiB
+  Free:           0.0 GiB
+  Usage:          0%
+  Volumes:        0
+  Compaction:     —
+
+----------------------------------------------------------------------
+Ports Summary
+----------------------------------------------------------------------
+Total Ports:    14
+
+  Name:           0:0:1
+  State:          Ready
+  Mode:           Target
+  Type:           Host
+  Protocol:       FC
+  Speed:          Auto
+  Current Speed:  16 Gbps
+  Connected:      Host
+
+  Name:           0:0:2
+  State:          Ready
+  Mode:           Target
+  Type:           Host
+  Protocol:       FC
+  Speed:          Auto
+  Current Speed:  16 Gbps
+  Connected:      Host
+
+  Name:           0:3:1
+  State:          Offline
+  Mode:           Peer
+  Type:           Free
+  Protocol:       RCIP
+  Speed:          None
+  Current Speed:  None
+  Connected:      Free
+
+  Name:           0:1:1
+  State:          Ready
+  Mode:           Initiator
+  Type:           Disk
+  Protocol:       SAS
+  Speed:          12 Gbps
+  Current Speed:  12 Gbps
+  Connected:      Disk
+
+  Name:           0:1:2
+  State:          Ready
+  Mode:           Initiator
+  Type:           Disk
+  Protocol:       SAS
+  Speed:          12 Gbps
+  Current Speed:  12 Gbps
+  Connected:      Disk
+
+  Name:           0:2:1
+  State:          Ready
+  Mode:           Peer
+  Type:           FSVC
+  Protocol:       FSIP
+  Speed:          Auto
+  Current Speed:  10 Gbps
+  Connected:      FSVC
+
+  Name:           0:2:2
+  State:          Ready
+  Mode:           Peer
+  Type:           FSVC
+  Protocol:       FSIP
+  Speed:          Auto
+  Current Speed:  10 Gbps
+  Connected:      FSVC
+
+  Name:           1:0:1
+  State:          Ready
+  Mode:           Target
+  Type:           Host
+  Protocol:       FC
+  Speed:          Auto
+  Current Speed:  16 Gbps
+  Connected:      Host
+
+  Name:           1:0:2
+  State:          Ready
+  Mode:           Target
+  Type:           Host
+  Protocol:       FC
+  Speed:          Auto
+  Current Speed:  16 Gbps
+  Connected:      Host
+
+  Name:           1:3:1
+  State:          Offline
+  Mode:           Peer
+  Type:           Free
+  Protocol:       RCIP
+  Speed:          None
+  Current Speed:  None
+  Connected:      Free
+
+  Name:           1:1:1
+  State:          Ready
+  Mode:           Initiator
+  Type:           Disk
+  Protocol:       SAS
+  Speed:          12 Gbps
+  Current Speed:  12 Gbps
+  Connected:      Disk
+
+  Name:           1:1:2
+  State:          Ready
+  Mode:           Initiator
+  Type:           Disk
+  Protocol:       SAS
+  Speed:          12 Gbps
+  Current Speed:  12 Gbps
+  Connected:      Disk
+
+  Name:           1:2:1
+  State:          Ready
+  Mode:           Peer
+  Type:           FSVC
+  Protocol:       FSIP
+  Speed:          Auto
+  Current Speed:  10 Gbps
+  Connected:      FSVC
+
+  Name:           1:2:2
+  State:          Ready
+  Mode:           Peer
+  Type:           FSVC
+  Protocol:       FSIP
+  Speed:          Auto
+  Current Speed:  10 Gbps
+  Connected:      FSVC
+
+----------------------------------------------------------------------
+Recent Alerts (Within 1 Hour)
+----------------------------------------------------------------------
+Fetch Time:     2026-05-14 15:43:33 UTC+08:00
+Since:          2026-05-14 14:43:33 UTC+08:00
+Total Found:    0
+
+  No alerts found within the last hour.
+
+----------------------------------------------------------------------
+Active Alerts (Within 24 Hours)
+----------------------------------------------------------------------
+Fetch Time:     2026-05-14 15:43:33 UTC+08:00
+Since:          2026-05-13 15:43:33 UTC+08:00
+Total Found:    0
+
+  No alerts found within the last 24 hours.
+
+======================================================================
+End of System Specifications
+======================================================================

@@ -168,17 +168,16 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
   │   ├── config.py              # 3PAR URLs, credentials, thresholds
   │   ├── threepar_token_manager.py  # Session management (8hr expiry)
   │   ├── threepar_monitor.py    # Dashboard + alerts capture + AI analysis
-  │   ├── threepar_login.py      # Standalone login helper
-  │   ├── ai_analysis.py         # DashScope screenshot analysis
-  │   ├── prompt_manager.py      # Load prompts from prompts/*.md
-  │   ├── dingtalk_sender.py     # Webhook sender + /log/ writer
-  │   ├── run_monitor_and_alert.py  # Continuous loop (hourly)
+  │   ├── ai_analysis.py         # DashScope screenshot analysis + system spec context
+  │   ├── prompt_manager.py      # Load prompts + get_system_spec_context()
+  │   ├── dingtalk_sender.py     # Webhook sender + log writer
   │   ├── run_once.py            # Single run (used by cron)
-  │   ├── daily_report.py        # Extended report generation
-  │   ├── fetch_system_spec.py   # System specification fetcher
-  │   ├── run_hourly_monitor.py  # Hourly monitor variant
-  │   ├── media/                 # Screenshots + analysis output
-  │   └── logs/                  # Daily report markdown files
+  │   ├── fetch_system_spec.py   # System specification fetcher (REST API)
+  │   ├── system_spec.json       # Structured system spec data
+  │   ├── system_spec.txt        # Human-readable system spec
+  │   ├── prompts/               # AI prompt templates (dashboard, alerts)
+  │   ├── media/                 # Screenshots
+  │   └── logs/                  # AI analysis reports
   │
   ├── Zabbix/
   │   ├── config.py              # Zabbix URLs, credentials, thresholds
