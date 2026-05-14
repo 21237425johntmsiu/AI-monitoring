@@ -2,7 +2,10 @@
 """
 3PAR SSMC Monitor + DingTalk Alert - Run Once
 
-Quick single execution: capture, analyze, send report, exit.
+Unified flow: fetch system spec (REST API) + capture dashboard/alerts (Playwright),
+combine for AI analysis, send report to DingTalk, save to logs/.
+
+This is the main entry point — single execution: spec + capture, analyze, send, exit.
 """
 
 import asyncio
@@ -15,12 +18,79 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from threepar_monitor import capture_all
+from fetch_system_spec import fetch_system_specs
 from dingtalk_sender import send_via_webhook
-from config import SYSTEM_NAME, MEDIA_DIR
+from config import SYSTEMS, SYSTEM_NAME, MEDIA_DIR
 
 
-def build_report(capture_result):
-    """Build formatted report dict from capture results."""
+def fetch_spec_for_prod():
+    """Fetch system spec data for PROD only and save to system_spec.json."""
+    print("\n" + "=" * 60)
+    print("FETCHING SYSTEM SPEC (REST API)")
+    print("=" * 60)
+    key = "PROD"
+    cfg = SYSTEMS[key]
+    specs = fetch_system_specs(key, cfg)
+
+    # Save as single-system JSON for prompt_manager context
+    json_path = Path(__file__).parent / "system_spec.json"
+    with open(json_path, "w") as f:
+        json.dump(specs, f, indent=2, ensure_ascii=False)
+
+    # Also save as text
+    txt_path = Path(__file__).parent / "system_spec.txt"
+    with open(txt_path, "w", encoding="utf-8") as f:
+        f.write(_format_spec_text(specs))
+
+    print(f"  System: {specs.get('system', {}).get('name', 'N/A')}")
+    print(f"  Nodes:  {specs.get('control_nodes', {}).get('total', 0)}")
+    print(f"  Hosts:  {specs.get('hosts', {}).get('total', 0)}")
+    print(f"  CPGs:   {specs.get('cpgs', {}).get('total', 0)}")
+    print(f"  Alerts 1h: {specs.get('recent_alerts', {}).get('count', 0)}")
+
+    return specs
+
+
+def _format_spec_text(specs):
+    """Minimal text summary for human review."""
+    lines = [
+        "=" * 60,
+        f"3PAR System Spec — {specs.get('name', 'N/A')}",
+        f"Fetch Time: {specs.get('fetch_time', 'N/A')}",
+        "=" * 60,
+    ]
+    sys_info = specs.get("system", {})
+    if sys_info:
+        lines.append(f"System:  {sys_info.get('name')} ({sys_info.get('model')})")
+        lines.append(f"State:   {sys_info.get('state')}")
+        lines.append(f"WWN:     {sys_info.get('systemWWN')}")
+    cn = specs.get("control_nodes", {})
+    if cn:
+        lines.append(f"Nodes:   {cn.get('total')} total, "
+                      f"{sum(1 for n in cn.get('nodes', []) if n.get('online'))} online")
+    hosts = specs.get("hosts", {})
+    if hosts:
+        lines.append(f"Hosts:   {hosts.get('total')}")
+    cpgs = specs.get("cpgs", {})
+    if cpgs:
+        lines.append(f"CPGs:    {cpgs.get('total')} total")
+        for c in cpgs.get("cpgs", []):
+            if c.get("max_gib", 0) > 0:
+                flag = " **CRITICAL**" if c.get("usage_pct", 0) > 95 else (" **WARNING**" if c.get("usage_pct", 0) > 85 else "")
+                lines.append(f"         {c['name']}: {c['usage_pct']}% ({c['online_gib']:.0f}/{c['max_gib']:.0f} GiB){flag}")
+    ports = specs.get("ports", {})
+    if ports:
+        offline = [p["name"] for p in ports.get("ports", []) if p.get("state") == "Offline"]
+        lines.append(f"Ports:   {ports.get('total')} total" + (f" | Offline: {', '.join(offline)}" if offline else ""))
+    recent = specs.get("recent_alerts", {})
+    if recent:
+        lines.append(f"Alerts:  {recent.get('count', 0)} in last 1 hour")
+    lines.append("=" * 60)
+    return "\n".join(lines)
+
+
+def build_report(capture_result, spec_data=None):
+    """Build formatted report dict from capture results + system spec."""
     dashboard = capture_result.get("dashboard", {})
     alerts = capture_result.get("alerts", {})
 
@@ -53,6 +123,19 @@ def build_report(capture_result):
         av = alerts["values"]
         metrics["total_alerts"] = av.get("total_alerts", "N/A")
         metrics["sqlite_db_errors"] = av.get("sqlite_db_errors", "N/A")
+
+    # Add system spec summary to metrics
+    if spec_data:
+        sys_info = spec_data.get("system", {})
+        cn = spec_data.get("control_nodes", {})
+        cpgs = spec_data.get("cpgs", {})
+        metrics["spec_system"] = f"{sys_info.get('name', '?')} ({sys_info.get('model', '?')})"
+        metrics["spec_nodes"] = f"{cn.get('total', 0)} total, {sum(1 for n in cn.get('nodes', []) if n.get('online'))} online"
+        metrics["spec_hosts"] = cpgs.get("total", 0)  # placeholder
+        metrics["spec_hosts_count"] = spec_data.get("hosts", {}).get("total", 0)
+        # Critical CPGs (>95%)
+        critical_cpgs = [c["name"] for c in cpgs.get("cpgs", []) if c.get("max_gib", 0) > 0 and c.get("usage_pct", 0) > 95]
+        metrics["spec_critical_cpgs"] = critical_cpgs if critical_cpgs else "None"
 
     report = {
         "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
@@ -143,6 +226,8 @@ async def main():
     print(f"Start time: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print(f"System: {SYSTEM_NAME}")
 
+    # Capture dashboard + alerts (Playwright) — AI analysis reads system_spec.json
+    # which was populated by fetch_spec_for_prod() called before asyncio.run().
     try:
         capture_result = await capture_all()
 
@@ -188,4 +273,11 @@ async def main():
 
 
 if __name__ == "__main__":
+    # Step 1: Fetch system spec (REST API) — runs before asyncio to avoid event loop conflicts
+    try:
+        fetch_spec_for_prod()
+    except Exception as e:
+        print(f"Warning: System spec fetch failed: {e}")
+
+    # Step 2: Capture dashboard + alerts, analyze, send DingTalk
     asyncio.run(main())

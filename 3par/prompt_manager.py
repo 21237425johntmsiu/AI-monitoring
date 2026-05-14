@@ -127,8 +127,15 @@ def _get_single_system_context(system_key):
         return ""
 
     # New format: {"systems": {"PROD": {...}, ...}}
-    systems = data.get("systems", {})
-    spec = systems.get(system_key)
+    if "systems" in data:
+        systems = data.get("systems", {})
+        spec = systems.get(system_key)
+    # Single-system format: flat dict with "system_key" field
+    elif data.get("system_key") == system_key:
+        spec = data
+    else:
+        return ""
+
     if not spec:
         return ""
 
@@ -147,7 +154,15 @@ def _get_all_systems_context():
     except Exception:
         return ""
 
-    systems = data.get("systems", {})
+    if "systems" in data:
+        systems = data.get("systems", {})
+    else:
+        # Single-system: wrap as dict
+        if data.get("system_key"):
+            systems = {data["system_key"]: data}
+        else:
+            return ""
+
     sections = []
     for key in ["PROD", "DR", "UAT"]:
         spec = systems.get(key)
@@ -159,7 +174,11 @@ def _get_all_systems_context():
     if not sections:
         return ""
 
-    return "## 3PAR System Spec Context (PROD + DR + UAT)\n\n" + "\n\n".join(sections)
+    found_keys = [k for k in ["PROD", "DR", "UAT"] if any(k in s for s in sections)]
+    env_label = " + ".join(found_keys)
+    header = f"## 3PAR System Spec Context ({env_label})"
+
+    return header + "\n\n" + "\n\n".join(sections)
 
 
 def format_prompt(prompt_name, **kwargs):
