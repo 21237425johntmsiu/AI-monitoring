@@ -1,0 +1,311 @@
+# SSCP Monitoring Infrastructure — Procedure Document
+
+## Overview
+
+This project runs automated monitoring for MTR SSCP infrastructure across four systems:
+3PAR storage, Zabbix, Prometheus (K8s), and Kibana (batch jobs/CPP payments).
+Each monitor captures data (via Playwright browser automation or REST API), runs AI analysis,
+and sends a severity report to DingTalk group via webhook.
+
+Workspace: /home/hermes/
+DingTalk bot: /home/hermes/dingtalk-bot/ (Fora bot, group @mention only)
+Cron scripts: /root/.hermes/scripts/{3par,kibana,prometheus,zabbix}_monitor.sh
+Cron env: /root/.hermes/.env
+Logs: /home/hermes/logs/{3par,prometheus,zabbix,kibana}_monitor.log
+DingTalk send logs: /log/ding_send_{MM}_{DD}_{HH}.txt
+
+## Architecture
+
+### Four Monitoring Sub-Projects
+
+Each sub-project lives under /home/hermes/{3par,Zabbix,prometheus,Kibana}/ with a standard module layout:
+
+  config.py           — URLs, credentials, thresholds, browser settings
+  dingtalk_sender.py  — DingTalk webhook sender + /log/ file writer (except prometheus uses dingtalk_send.py)
+  run_once.py         — Single execution: capture, analyze, send, exit
+  run_monitor_and_alert.py or zabbix_hourly_monitor.py or run_monitor.py — Continuous/loop mode
+  ai_analysis.py      — DashScope (qwen3.5-flash) multimodal screenshot analysis
+  prompt_manager.py   — Loads AI prompts from prompts/*.md files
+  *_token_manager.py  — Session/cookie management with auto-refresh
+
+### Scheduling
+
+Hermes cron jobs (no_agent=true, deliver=local, timeout=300s):
+  Zabbix     — 03:00 daily  → runs zabbix_hourly_monitor.py (single run via cron wrapper)
+  Zabbix Net — 22:30 daily  → runs zabbix_network_usage.py (single run via cron wrapper)
+  Prometheus — 04:30 daily  → runs run_once.py --dingtalk (single run via cron wrapper)
+  Kibana 04:00 — 04:00 daily  → runs run_once.py --choice 1 (Batch Job Status, sscp_job_monitoring)
+  Kibana 06:00 — 06:00 daily  → runs run_once.py --choice 2 (CPP Payment, sscp_dashboard)
+  3PAR       — 06:00 daily  → runs run_once.py (single run via cron wrapper)
+
+Wrapper scripts source /root/.hermes/.env for credentials, then cd into the sub-project
+and execute the Python script.
+
+Shell helpers:
+  monitor_status.sh     — Show running monitor processes + log file sizes
+  stop_all_monitors.sh  — Kill all daemon_runner.py and run_monitor_and_alert.py processes
+  cleanup_media.py      — Delete media/report files older than 7 days across all 4 monitors
+  daemon_runner.py      — Generic wrapper: runs any command at a scheduled hour:minute daily
+
+## Data Flow (Per Monitor)
+
+1. Authentication
+   - Load saved session/cookies from *_session.json or *_auth_tokens.json
+   - If expired (3PAR: 8hr, Zabbix: 24hr, Kibana: configurable), use Playwright to re-login
+   - Save fresh cookies + storage state to disk
+   - Verify session is valid by navigating to a protected page
+
+2. Capture
+   - Launch headless Chromium via Playwright
+   - Inject saved cookies into browser context
+   - Navigate to target dashboard/URL (wait_until='networkidle', timeout=120s)
+   - Wait for SPA render (15-60s depending on page)
+   - Take full-page screenshot to media/ directory
+   - Extract DOM metrics via page.evaluate() JavaScript
+
+3. Analysis
+   - DOM extraction: Parse page text/elements for key metrics (capacity %, alert counts, job failures)
+   - AI analysis: Send screenshot to DashScope qwen3.5-flash for multimodal analysis
+   - Severity determination: Compare metrics against THRESHOLDS in config.py
+   - Severity levels: NORMAL → WARNING → CRITICAL → SYSTEM_ERROR
+
+4. Reporting
+   - Build structured report dict with timestamp, severity, metrics, abnormalities, ai_notes
+   - Save screenshot + analysis to media/ directory
+   - Format DingTalk message with hardcoded template per monitor
+   - Send via webhook (requests.post) + save to /log/ding_send_{MM}_{DD}_{HH}.txt
+
+## DingTalk Message Formats (Hardcoded)
+DingTalk message formats (hardcoded in each sender):
+  Zabbix:     "[03:00] Check the Oracle FRA Resources via Zabbix— Severity: {severity}"
+  Zabbix Net: "[22:30] Check the Network Usage — Severity: {severity}"
+  Prometheus: "[04:30] Check the K8s Status via Prometheus — Severity: {severity}"
+  Kibana:     "[04:00] Check the Batch Job Status — Severity: {severity}" (choice 1, sscp_job_monitoring)
+              "[06:00] Confirm CPP Payment Success — Severity: {severity}" (choice 2, sscp_dashboard)
+  3PAR:       "[06:00] Check 3PAR Status — Severity: {severity}"
+
+All senders write to /log/ding_send_{MM}_{DD}_{HH}.txt AND call the DingTalk webhook.
+
+## AI Response Logging
+
+All 4 platform monitors save AI/analysis responses to project logs/ directory after each run:
+  - Zabbix:     Zabbix/logs/zabbix_analysis_{YYYYMMDD_HHMMSS}.txt
+  - Zabbix Net: Zabbix/logs/zabbix_net_analysis_{YYYYMMDD_HHMMSS}.txt
+  - Prometheus: prometheus/logs/prometheus_ai_analysis_{YYYYMMDD_HHMMSS}.txt
+  - Kibana:     Kibana/logs/ai_analysis_{YYYYMMDD_HHMMSS}.txt
+  - 3PAR:       3par/logs/3par_ai_analysis_{YYYYMMDD_HHMMSS}.txt
+
+Each file contains: timestamp, severity, AI analysis notes, metrics, and abnormality messages.
+
+## Authentication Details
+
+### 3PAR (threepar_token_manager.py)
+  - Login URL: https://10.252.224.67:8443/#/login
+  - Username: opropr (env: THREEPAR_USERNAME)
+  - Password: env THREEPAR_PASSWORD (required, no fallback)
+  - Session expires after 8 hours
+  - Session file: 3par/threepar_session.json
+
+### Zabbix (zabbix_auth_manager.py)
+  - Login URL: https://zabbix001.sscp.mtr.com.hk/index.php
+  - Credentials: env ZABBIX_USERNAME, ZABBIX_PASSWORD (required, no fallback)
+  - Session expires after 24 hours (AUTH_EXPIRY_SECONDS)
+  - Cookie file: Zabbix/zabbix_auth_cookies.json
+
+### Prometheus (prometheus_client.py)
+  - API URL: https://prometheus001.sscp.mtr.com.hk/api/v1/
+  - Credentials: env PROMETHEUS_USERNAME, PROMETHEUS_PASSWORD
+  - No browser automation — pure REST API calls
+  - SSL verification disabled (VERIFY_SSL = False)
+
+### Kibana (kibana_token_manager.py)
+  - Login URL: https://kibana001.sscp.mtr.com.hk/login.php
+  - Username: aliops1 (env: KIBANA_USERNAME)
+  - Password: env KIBANA_PASSWORD (fallback: "Kibana001" — PITFALL: hardcoded default!)
+  - Token file: Kibana/kibana_auth_tokens.json
+
+## Thresholds
+
+### 3PAR (config.py)
+  - total_capacity_pct > 80 → WARNING, > 90 → CRITICAL
+  - ssd_capacity_pct > 80 → WARNING, > 90 → CRITICAL
+  - fc_capacity_pct > 80 → WARNING
+  - unprotected_volumes > 0 → CRITICAL
+  - rmc_not_configured → WARNING
+  - new_alerts > 10 → WARNING, > 50 → CRITICAL
+
+### Zabbix (config.py)
+  - disaster >= 1 → CRITICAL
+  - high >= 3 → WARNING
+  - average >= 5 → WARNING
+  - warning >= 10 → WARNING
+  - any problem_hosts → WARNING
+
+### Prometheus (config.py)
+  - critical_alerts >= 1
+  - warning_alerts >= 3
+  - down_targets >= 1
+  - scrape_duration > 30s
+
+### Kibana (config.py)
+  - failed_jobs > 50 → CRITICAL
+  - timeout_jobs > 5 → CRITICAL
+  - not_execute_on_time > 0 → CRITICAL
+
+## AI Analysis
+
+All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
+  - API endpoint: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+  - API key: env DASHSCOPE2_API_KEY (3PAR, Zabbix) or DASHSCOPE_API_KEY (Prometheus)
+  - Analysis types: screenshot (multimodal) for 3PAR/Kibana/Zabbix, text (JSON data) for Prometheus
+  - Prompt files: stored in prompts/ subdirectory, loaded via prompt_manager.py
+  - Fallback: if AI fails, fall back to DOM-extracted metrics
+
+## Directory Structure
+
+  /home/hermes/
+  ├── 3par/
+  │   ├── config.py              # 3PAR URLs, credentials, thresholds
+  │   ├── threepar_token_manager.py  # Session management (8hr expiry)
+  │   ├── threepar_monitor.py    # Dashboard + alerts capture + AI analysis
+  │   ├── threepar_login.py      # Standalone login helper
+  │   ├── ai_analysis.py         # DashScope screenshot analysis
+  │   ├── prompt_manager.py      # Load prompts from prompts/*.md
+  │   ├── dingtalk_sender.py     # Webhook sender + /log/ writer
+  │   ├── run_monitor_and_alert.py  # Continuous loop (hourly)
+  │   ├── run_once.py            # Single run (used by cron)
+  │   ├── daily_report.py        # Extended report generation
+  │   ├── fetch_system_spec.py   # System specification fetcher
+  │   ├── run_hourly_monitor.py  # Hourly monitor variant
+  │   ├── media/                 # Screenshots + analysis output
+  │   └── logs/                  # Daily report markdown files
+  │
+  ├── Zabbix/
+  │   ├── config.py              # Zabbix URLs, credentials, thresholds
+  │   ├── zabbix_auth_manager.py # Auth cookie management (24hr expiry)
+  │   ├── zabbix_hourly_monitor.py  # Main monitor: capture + analyze + send
+  │   ├── ai_analysis.py         # DashScope analysis (shared with root-level)
+  │   ├── prompt_manager.py      # Prompt loading
+  │   ├── dingtalk_sender.py     # Webhook sender (more functions than 3PAR version)
+  │   ├── run_monitor_and_alert.py  # Continuous loop variant
+  │   ├── run_once.py            # Single run: dashboard + charts capture
+  │   ├── auth_refresh_service.py    # Continuous auth refresh daemon
+  │   ├── continuous_auth_refresh.py # Auth refresh variant
+  │   ├── daily_auth_refresh.py      # Daily auth refresh
+  │   └── debug_*.py, test_*.py, capture_*.py, explore_*.py, check_*.py  # Stale debug scripts
+  │
+  ├── prometheus/
+  │   ├── config.py              # Prometheus API URL, credentials
+  │   ├── prometheus_client.py   # REST API client (alerts, metrics, targets)
+  │   ├── alert_checker.py       # Parse and classify Prometheus alerts
+  │   ├── metrics_query.py       # Predefined PromQL queries
+  │   ├── target_checker.py      # Check target health status
+  │   ├── ai_analyzer.py         # AI analysis of alert/target/metric data (text-based)
+  │   ├── report_generator.py    # Build + save reports
+  │   ├── dingtalk_send.py       # Webhook sender (different name from other projects)
+  │   ├── run_monitor.py         # Continuous loop with configurable intervals
+  │   ├── run_once.py            # Single run (used by cron, --dingtalk flag)
+  │   ├── test_email.py          # Email test helper
+  │   └── tests/                 # Unit tests for all modules
+  │
+  ├── Kibana/
+  │   ├── config.py              # Kibana URLs, dashboards, credentials, thresholds
+  │   ├── kibana_token_manager.py # Token management
+  │   ├── kibana_monitor.py      # Core logic: login, capture, analyze, report, send
+  │   ├── ai_analysis.py         # DashScope screenshot analysis
+  │   ├── prompt_manager.py      # Prompt loading
+  │   ├── dingtalk_sender.py     # Webhook + markdown sender
+  │   ├── run_monitor_and_alert.py  # Continuous loop variant
+  │   ├── run_once.py            # Single run (used by cron)
+  │   ├── media/                 # Screenshots + analysis output
+  │   └── logs/                  # Report logs
+  │
+  ├── logs/                      # Monitor log files
+  │   ├── 3par_monitor.log
+  │   ├── prometheus_monitor.log
+  │   ├── zabbix_monitor.log
+  │   └── kibana_monitor.log
+  │
+  ├── daemon_runner.py           # Generic daily scheduler wrapper
+  ├── monitor_status.sh          # Show running monitors
+  └── stop_all_monitors.sh       # Kill all monitor processes
+
+## Operational Procedures
+
+### Starting Monitors (Continuous Mode)
+  cd /home/hermes/3par && python3 run_monitor_and_alert.py > /home/hermes/logs/3par_monitor.log 2>&1 &
+  cd /home/hermes/prometheus && python3 run_monitor.py --mode continuous --interval 1hour > /home/hermes/logs/prometheus_monitor.log 2>&1 &
+
+### Single Run (Manual Test)
+  cd /home/hermes/3par && python3 run_once.py
+  cd /home/hermes/prometheus && python3 run_once.py --dingtalk
+  cd /home/hermes/Kibana && python3 run_once.py
+  cd /home/hermes/Zabbix && python3 zabbix_hourly_monitor.py
+
+### Check Status
+  bash /home/hermes/monitor_status.sh
+
+### Stop All Monitors
+  bash /home/hermes/stop_all_monitors.sh
+
+### Refresh Auth Tokens Manually
+  cd /home/hermes/3par && python3 -c "import asyncio; from threepar_token_manager import refresh_threepar_session; asyncio.run(refresh_threepar_session())"
+  cd /home/hermes/Zabbix && python3 -c "import asyncio; from zabbix_auth_manager import ZabbixAuthManager; asyncio.run(ZabbixAuthManager().refresh_auth())"
+  cd /home/hermes/Kibana && python3 -c "import asyncio; from kibana_monitor import login_and_capture_tokens; asyncio.run(login_and_capture_tokens())"
+
+### Cron Job Management
+  Hermes CLI: /cron  (list, create, update, pause, resume, remove)
+  Wrapper scripts in /root/.hermes/scripts/ source .env and run the Python scripts
+
+## Known Issues / Pitfalls
+
+1. Kibana config.py has hardcoded password fallback: os.getenv("KIBANA_PASSWORD", "Kibana001")
+   - Should fail loudly like 3PAR/Zabbix do (raise RuntimeError if env not set)
+
+2. Prometheus dingtalk_send.py uses different module name than other projects (dingtalk_send.py vs dingtalk_sender.py)
+
+3. Cross-project duplication: config.py, dingtalk_sender.py, ai_analysis.py, prompt_manager.py
+   are near-identical across 3PAR, Zabbix, Kibana. Each project maintains its own copy.
+
+4. run_monitor_and_alert.py and run_once.py within each project are ~90% duplicate code.
+
+5. Zabbix has many stale debug/exploration scripts (debug_*.py, test_*.py, capture_*.py,
+   explore_*.py, check_*.py) that contain hardcoded credentials and reference old paths.
+
+6. requests.post() calls in dingtalk senders lack explicit timeout= parameter.
+
+7. 3PAR run_monitor_and_alert.py uses bare "except:" which catches KeyboardInterrupt.
+
+8. Prometheus run_monitor.py uses time.sleep() in async context (wait_until_next_quarter_*).
+
+## Environment Variables
+
+Required (must be set in /root/.hermes/.env):
+  THREEPAR_PASSWORD       — 3PAR storage password
+  ZABBIX_USERNAME          — Zabbix login username
+  ZABBIX_PASSWORD          — Zabbix login password
+  DINGTALK_WEBHOOK_URL     — DingTalk group webhook URL
+  DASHSCOPE2_API_KEY       — DashScope AI API key (3PAR, Zabbix)
+  DASHSCOPE_API_KEY        — DashScope AI API key (Prometheus)
+
+Optional (have defaults):
+  THREEPAR_USERNAME        — Default: opropr
+  KIBANA_USERNAME          — Default: aliops1
+  KIBANA_PASSWORD          — Default: Kibana001 (⚠️ hardcoded fallback!)
+  PROMETHEUS_USERNAME      — Default: ""
+  PROMETHEUS_PASSWORD      — Default: ""
+
+## Verification Checklist
+
+After any changes to the monitoring code:
+  [ ] All Python files pass py_compile
+  [ ] Module imports succeed without errors
+  [ ] Application starts and captures data (check startup logs)
+  [ ] DingTalk messages are sent and logged to /log/ding_send_*.txt
+  [ ] Auth token refresh works for each system
+  [ ] No hardcoded credential defaults in os.getenv() calls
+  [ ] No API keys printed to stdout
+  [ ] All HTTP requests have timeout= parameter
+  [ ] No bare except: blocks (should be except Exception:)
+  [ ] No time.sleep() in async context (should be await asyncio.sleep())
+  [ ] Stale debug scripts flagged or removed
