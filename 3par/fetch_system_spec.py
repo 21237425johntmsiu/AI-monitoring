@@ -2,11 +2,13 @@
 """
 3PAR SSMC System Spec Fetcher
 
-Fetches system specifications from 3PAR SSMC REST API and stores them as JSON and text.
-Includes: system info, control nodes, node alerts (24h), hosts, CPGs, ports,
-physical drives, recent alerts (1h), active alerts (24h).
+Fetches system specifications from all three 3PAR SSMC instances:
+  PROD: HQSSSCP3PAR01  —  https://10.252.224.67:8443
+  DR:   TWDSSCP3PAR01  —  https://10.247.64.46:8443
+  UAT:  TWDSSCP3PAR02  —  https://10.247.64.92:8443
 
-Uses existing token manager for authentication.
+Stores combined results in system_spec.json and human-readable text in system_spec.txt.
+Uses per-environment token manager for independent sessions.
 """
 
 import asyncio
@@ -20,54 +22,63 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from threepar_token_manager import ThreeParTokenManager
-from config import THREEPAR_HOST, SYSTEM_ID, SYSTEM_NAME
+from config import SYSTEMS
 
 
-def get_session_cookies():
-    """Get valid session cookies from token manager."""
-    manager = ThreeParTokenManager()
+def get_session_cookies(system_key):
+    """Get valid session cookies from token manager for a specific system."""
+    manager = ThreeParTokenManager(system_key)
     auth_data = asyncio.get_event_loop().run_until_complete(manager.ensure_fresh_session())
     return {cookie['name']: cookie['value'] for cookie in auth_data['cookies']}
 
 
-def _api_get(session, endpoint, timeout=30):
+def _api_get(session, base_url, endpoint, timeout=30):
     """Helper: GET from 3PAR SSMC REST API."""
-    resp = session.get(f"{THREEPAR_HOST}{endpoint}", timeout=timeout)
+    resp = session.get(f"{base_url}{endpoint}", timeout=timeout)
     resp.raise_for_status()
     return resp.json()
 
 
-def fetch_system_specs():
-    """Fetch comprehensive system specifications from 3PAR SSMC."""
-    cookies = get_session_cookies()
+def fetch_system_specs(system_key, system_config):
+    """Fetch comprehensive system specifications from one 3PAR SSMC instance."""
+    host = system_config["host"]
+    cookies = get_session_cookies(system_key)
     session = requests.Session()
     session.cookies.update(cookies)
     session.verify = False
 
     specs = {
-        "system_name": SYSTEM_NAME,
-        "system_id": SYSTEM_ID,
+        "system_key": system_key,
+        "name": system_config["name"],
+        "host": host,
         "fetch_time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
     }
 
-    # 1. System details
+    # 1. System details — discovers system_id if unknown
     try:
-        data = _api_get(session, "/system/REST/systemservice/systems")
+        data = _api_get(session, host, "/system/REST/systemservice/systems")
         members = data.get("members", [])
         if members:
             s = members[0]
+            system_wwn = s.get("systemWWN")
+            specs["system_id"] = system_wwn
             specs["system"] = {
                 "name": s.get("name"),
                 "model": s.get("model"),
                 "serialNumber": s.get("serialNumber"),
                 "state": s.get("localizedState"),
+                "systemWWN": system_wwn,
             }
     except Exception as e:
         specs["system_error"] = str(e)
 
+    system_id = specs.get("system_id") or system_config.get("system_id")
+    if not system_id:
+        return specs  # Can't fetch more without system_id
+
     # 2. Control nodes
     try:
-        data = _api_get(session, f"/system/REST/systemservice/systems/{SYSTEM_ID}/nodes")
+        data = _api_get(session, host, f"/system/REST/systemservice/systems/{system_id}/nodes")
         members = data.get("members", [])
         node_list = []
         for n in members:
@@ -97,7 +108,7 @@ def fetch_system_specs():
     try:
         now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
         cutoff = now - datetime.timedelta(hours=24)
-        data = _api_get(session, "/rest/index/resources?category=alerts&count=500&sort=created:desc")
+        data = _api_get(session, host, "/rest/index/resources?category=alerts&count=500&sort=created:desc")
         members = data.get("members", [])
         node_alerts = []
         for a in members:
@@ -133,7 +144,7 @@ def fetch_system_specs():
 
     # 4. Hosts
     try:
-        data = _api_get(session, f"/provisioning/REST/hostviewservice/systems/{SYSTEM_ID}/hosts")
+        data = _api_get(session, host, f"/provisioning/REST/hostviewservice/systems/{system_id}/hosts")
         members = data.get("members", [])
         hosts = []
         for h in members:
@@ -150,7 +161,7 @@ def fetch_system_specs():
 
     # 5. CPGs
     try:
-        data = _api_get(session, "/rest/index/resources?category=cpgs&count=50")
+        data = _api_get(session, host, "/rest/index/resources?category=cpgs&count=50")
         members = data.get("members", [])
         cpgs = []
         for c in members:
@@ -172,7 +183,7 @@ def fetch_system_specs():
 
     # 6. Ports
     try:
-        data = _api_get(session, f"/system/REST/systemservice/systems/{SYSTEM_ID}/ports")
+        data = _api_get(session, host, f"/system/REST/systemservice/systems/{system_id}/ports")
         members = data.get("members", [])
         ports = []
         for p in members:
@@ -196,7 +207,7 @@ def fetch_system_specs():
     try:
         now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
         cutoff = now - datetime.timedelta(hours=1)
-        data = _api_get(session, "/rest/index/resources?category=alerts&count=200&sort=created:desc")
+        data = _api_get(session, host, "/rest/index/resources?category=alerts&count=200&sort=created:desc")
         members = data.get("members", [])
         recent = []
         for a in members:
@@ -233,11 +244,11 @@ def fetch_system_specs():
     except Exception as e:
         specs["recent_alerts_error"] = str(e)
 
-    # 9. Active alerts (24h) — distinct from control_node_alerts: these are system-level
+    # 8. Active alerts (24h)
     try:
         now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
         cutoff = now - datetime.timedelta(hours=24)
-        data = _api_get(session, "/rest/index/resources?category=alerts&count=500&sort=created:desc")
+        data = _api_get(session, host, "/rest/index/resources?category=alerts&count=500&sort=created:desc")
         members = data.get("members", [])
         active = []
         for a in members:
@@ -275,29 +286,31 @@ def fetch_system_specs():
     return specs
 
 
-def format_specs_as_text(specs):
-    """Format specs dict as readable text."""
+def format_system_summary(spec):
+    """Format a single system's specs as readable text."""
     lines = []
+    label = spec.get("system_key", "?")
+    name = spec.get("name", "Unknown")
+    host = spec.get("host", "?")
+    fetch = spec.get("fetch_time", "?")
+
     lines.append("=" * 70)
-    lines.append("3PAR SSMC System Specifications")
+    lines.append(f"[{label}] {name}  ({host})")
+    lines.append(f"Fetch Time:     {fetch}")
     lines.append("=" * 70)
-    lines.append(f"System Name:    {specs.get('system_name', 'N/A')}")
-    lines.append(f"System ID:      {specs.get('system_id', 'N/A')}")
-    lines.append(f"Fetch Time:     {specs.get('fetch_time', 'N/A')}")
-    lines.append("")
 
     # System details
-    sys_info = specs.get("system", {})
+    sys_info = spec.get("system", {})
     if sys_info:
         lines.append("-" * 70)
         lines.append("System Details")
         lines.append("-" * 70)
-        for key in ["name", "model", "serialNumber", "state"]:
+        for key in ["name", "systemWWN", "model", "serialNumber", "state"]:
             lines.append(f"{key:20s}: {sys_info.get(key, 'N/A')}")
         lines.append("")
 
     # Control nodes
-    cn = specs.get("control_nodes", {})
+    cn = spec.get("control_nodes", {})
     if cn:
         lines.append("-" * 70)
         lines.append("Control Nodes")
@@ -315,7 +328,7 @@ def format_specs_as_text(specs):
             lines.append("")
 
     # Hosts
-    hosts = specs.get("hosts", {})
+    hosts = spec.get("hosts", {})
     if hosts:
         lines.append("-" * 70)
         lines.append("Hosts Summary")
@@ -331,7 +344,7 @@ def format_specs_as_text(specs):
             lines.append("")
 
     # CPGs
-    cpgs = specs.get("cpgs", {})
+    cpgs = spec.get("cpgs", {})
     if cpgs:
         lines.append("-" * 70)
         lines.append("CPGs (Common Provisioning Groups)")
@@ -352,7 +365,7 @@ def format_specs_as_text(specs):
             lines.append("")
 
     # Ports
-    ports = specs.get("ports", {})
+    ports = spec.get("ports", {})
     if ports:
         lines.append("-" * 70)
         lines.append("Ports Summary")
@@ -371,7 +384,7 @@ def format_specs_as_text(specs):
             lines.append("")
 
     # Recent alerts (1h)
-    recent = specs.get("recent_alerts", {})
+    recent = spec.get("recent_alerts", {})
     if recent:
         lines.append("-" * 70)
         lines.append("Recent Alerts (Within 1 Hour)")
@@ -393,7 +406,7 @@ def format_specs_as_text(specs):
             lines.append("")
 
     # Active alerts (24h)
-    active = specs.get("active_alerts_24h", {})
+    active = spec.get("active_alerts_24h", {})
     if active:
         lines.append("-" * 70)
         lines.append("Active Alerts (Within 24 Hours)")
@@ -414,33 +427,64 @@ def format_specs_as_text(specs):
             lines.append("  No alerts found within the last 24 hours.")
             lines.append("")
 
-    lines.append("=" * 70)
-    lines.append("End of System Specifications")
-    lines.append("=" * 70)
-
     return "\n".join(lines)
 
 
+def format_all_specs(systems_data):
+    """Format all systems' specs as readable text."""
+    sections = []
+    for key in ["PROD", "DR", "UAT"]:
+        spec = systems_data.get(key, {})
+        if spec:
+            sections.append(format_system_summary(spec))
+
+    header = "=" * 70
+    header += "\n3PAR SSMC System Specifications (PROD + DR + UAT)\n"
+    header += "=" * 70
+    header += f"\nFetch Time: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S CST')}\n"
+
+    return header + "\n\n" + "\n\n".join(sections)
+
+
 def main():
-    print("Fetching 3PAR SSMC system specifications...")
+    all_specs = {}
 
-    specs = fetch_system_specs()
+    for key, config in SYSTEMS.items():
+        print(f"\n{'=' * 60}")
+        print(f"Fetching specs for {key}: {config['name']} ({config['host']})")
+        print(f"{'=' * 60}")
+        try:
+            specs = fetch_system_specs(key, config)
+            all_specs[key] = specs
+            print(f"  {key}: OK — {specs.get('system', {}).get('name', 'unknown')}")
+        except Exception as e:
+            print(f"  {key}: FAILED — {e}")
+            all_specs[key] = {
+                "system_key": key,
+                "name": config["name"],
+                "host": config["host"],
+                "fetch_time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
+                "error": str(e),
+            }
 
-    # Save as JSON
+    # Save combined JSON
+    combined = {
+        "fetch_time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
+        "systems": all_specs,
+    }
     json_path = Path(__file__).parent / "system_spec.json"
     with open(json_path, "w") as f:
-        json.dump(specs, f, indent=2, ensure_ascii=False)
-    print(f"JSON saved to: {json_path}")
+        json.dump(combined, f, indent=2, ensure_ascii=False)
+    print(f"\nJSON saved to: {json_path}")
 
-    # Save as formatted text
-    text_content = format_specs_as_text(specs)
+    # Save combined text
+    text_content = format_all_specs(all_specs)
     txt_path = Path(__file__).parent / "system_spec.txt"
     with open(txt_path, "w") as f:
         f.write(text_content)
     print(f"Text saved to: {txt_path}")
 
     print("\nDone!")
-    print(text_content)
 
 
 if __name__ == "__main__":

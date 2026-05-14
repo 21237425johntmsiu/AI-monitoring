@@ -52,75 +52,50 @@ def get_alerts_analysis_prompt():
     return prompt_manager.load_prompt("threepar_alerts")
 
 
-def get_system_spec_context(spec_path=None):
-    """Load system_spec.json and return a compact summary for AI context.
+def get_system_spec_context(system_key=None):
+    """Load system_spec.json and return compact summaries for AI context.
 
-    Returns a formatted text block with key metrics (CPG usage, node health,
-    drive status, offline ports) suitable for injecting into AI prompts.
+    If system_key is provided (e.g. 'PROD', 'DR', 'UAT'), returns only that system.
+    If None, returns summary for all systems.
     Returns empty string if spec file doesn't exist.
     """
-    if spec_path is None:
-        spec_path = Path(__file__).parent / "system_spec.json"
+    if system_key is None:
+        return _get_all_systems_context()
+    return _get_single_system_context(system_key)
 
-    if not spec_path.exists():
-        return ""
 
-    try:
-        with open(spec_path, 'r', encoding='utf-8') as f:
-            spec = json.load(f)
-    except Exception:
-        return ""
-
+def _format_single_summary(spec):
+    """Format a single system's compact summary."""
     lines = []
-    lines.append("## 3PAR System Spec Context")
-
-    # System info
+    label = spec.get("system_key", "?")
     sys_info = spec.get("system", {})
     if sys_info:
-        lines.append(f"- System: {sys_info.get('name', 'N/A')} | Model: {sys_info.get('model', 'N/A')} | State: {sys_info.get('state', 'N/A')}")
+        lines.append(f"  [{label}] {sys_info.get('name', 'N/A')} | Model: {sys_info.get('model', 'N/A')} | State: {sys_info.get('state', 'N/A')}")
 
     # Control nodes
     cn = spec.get("control_nodes", {})
     if cn:
         nodes = cn.get("nodes", [])
         online = sum(1 for n in nodes if n.get("online"))
-        critical_nodes = []
-        for n in nodes:
-            alerts = n.get("newAlerts", {})
-            crit = alerts.get("EVENT_SEVERITY_CRITICAL", 0)
-            if crit > 0:
-                critical_nodes.append(f"{n.get('name')}({crit} critical)")
-        cn_line = f"- Control Nodes: {len(nodes)} total, {online} online"
-        if critical_nodes:
-            cn_line += f" | Nodes with critical alerts: {', '.join(critical_nodes)}"
-        lines.append(cn_line)
+        lines.append(f"  [{label}] Control Nodes: {len(nodes)} total, {online} online")
 
     # CPG capacity (highlight over 85%)
     cpgs = spec.get("cpgs", {})
     if cpgs:
         cpg_lines = []
         for c in cpgs.get("cpgs", []):
-            if c.get("max_gib", 0) > 0:  # skip empty CPGs
+            if c.get("max_gib", 0) > 0:
                 usage = c.get("usage_pct", 0)
                 flag = " **OVER 85%**" if usage > 85 else ""
                 cpg_lines.append(f"{c.get('name')}: {usage}% ({c.get('online_gib', 0):.0f}/{c.get('max_gib', 0):.0f} GiB){flag}")
         if cpg_lines:
-            lines.append(f"- CPG Usage: {'; '.join(cpg_lines)}")
+            lines.append(f"  [{label}] CPG Usage: {'; '.join(cpg_lines)}")
 
-    # Physical drives (only if present in spec - legacy data)
-    pd = spec.get("physical_drives", {})
-    if pd:
-        cap = pd.get("capacity_by_type", {})
-        drive_parts = []
-        for dtype, info in cap.items():
-            drive_parts.append(f"{dtype}: {info['count']} drives, {info['usage_pct']}% used, failed={info['failed_gib']:.0f} GiB")
-        lines.append(f"- Physical Drives: {pd.get('total', 0)} total | {'; '.join(drive_parts)}")
-
-    # Offline ports
+    # Ports
     ports = spec.get("ports", {})
     if ports:
         offline_ports = [p.get("name") for p in ports.get("ports", []) if p.get("state") == "Offline"]
-        port_line = f"- Ports: {ports.get('total', 0)} total"
+        port_line = f"  [{label}] Ports: {ports.get('total', 0)} total"
         if offline_ports:
             port_line += f" | Offline: {', '.join(offline_ports)}"
         lines.append(port_line)
@@ -128,9 +103,63 @@ def get_system_spec_context(spec_path=None):
     # Hosts
     hosts = spec.get("hosts", {})
     if hosts:
-        lines.append(f"- Hosts: {hosts.get('total', 0)} connected")
+        lines.append(f"  [{label}] Hosts: {hosts.get('total', 0)} connected")
+
+    # Alerts (1h)
+    recent = spec.get("recent_alerts", {})
+    if recent:
+        count = recent.get("count", 0)
+        lines.append(f"  [{label}] Recent alerts (1h): {count}")
 
     return "\n".join(lines)
+
+
+def _get_single_system_context(system_key):
+    """Get context for a single system."""
+    spec_path = Path(__file__).parent / "system_spec.json"
+    if not spec_path.exists():
+        return ""
+
+    try:
+        with open(spec_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except Exception:
+        return ""
+
+    # New format: {"systems": {"PROD": {...}, ...}}
+    systems = data.get("systems", {})
+    spec = systems.get(system_key)
+    if not spec:
+        return ""
+
+    return "## 3PAR System Spec Context\n" + _format_single_summary(spec)
+
+
+def _get_all_systems_context():
+    """Get context for all systems."""
+    spec_path = Path(__file__).parent / "system_spec.json"
+    if not spec_path.exists():
+        return ""
+
+    try:
+        with open(spec_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except Exception:
+        return ""
+
+    systems = data.get("systems", {})
+    sections = []
+    for key in ["PROD", "DR", "UAT"]:
+        spec = systems.get(key)
+        if spec:
+            summary = _format_single_summary(spec)
+            if summary:
+                sections.append(summary)
+
+    if not sections:
+        return ""
+
+    return "## 3PAR System Spec Context (PROD + DR + UAT)\n\n" + "\n\n".join(sections)
 
 
 def format_prompt(prompt_name, **kwargs):

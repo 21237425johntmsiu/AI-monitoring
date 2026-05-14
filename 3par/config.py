@@ -9,19 +9,44 @@ MEDIA_DIR.mkdir(exist_ok=True)
 LOGS_DIR = BASE_DIR / "logs"
 LOGS_DIR.mkdir(exist_ok=True)
 
-THREEPAR_HOST = "https://10.252.224.67:8443"
+# =============================================================================
+# Three 3PAR systems — PROD, DR, UAT
+# =============================================================================
+SYSTEMS = {
+    "PROD": {
+        "name": "HQSSSCP3PAR01",
+        "host": "https://10.252.224.67:8443",
+        "system_id": "2FF70002AC02298A",
+        "session_file": BASE_DIR / "threepar_session.json",
+    },
+    "DR": {
+        "name": "TWDSSCP3PAR01",
+        "host": "https://10.247.64.46:8443",
+        "system_id": None,  # Auto-discovered on first fetch
+        "session_file": BASE_DIR / "threepar_session_dr.json",
+    },
+    "UAT": {
+        "name": "TWDSSCP3PAR02",
+        "host": "https://10.247.64.92:8443",
+        "system_id": None,  # Auto-discovered on first fetch
+        "session_file": BASE_DIR / "threepar_session_uat.json",
+    },
+}
+
+# Backwards-compatible defaults (point to PROD for existing monitor)
+THREEPAR_HOST = SYSTEMS["PROD"]["host"]
 THREEPAR_URL = f"{THREEPAR_HOST}/"
 THREEPAR_LOGIN = f"{THREEPAR_HOST}/#/login"
 THREEPAR_DASHBOARD = f"{THREEPAR_HOST}/#/dashboard"
 THREEPAR_ALERTS = (
     f"{THREEPAR_HOST}/#/activity/r/activity/REST/activityviewservice/"
-    "systems/2FF70002AC02298A/alerts/dccc7c718a2bde7c00c60b91f4f1e8db"
-    "?f_q=activityState%3ANew%20activityState%3ARunning%20activityState%3AFailed%20status%3AWarning"
-    "&f_sort=created%3Adesc"
+    f"systems/{SYSTEMS['PROD']['system_id']}/alerts/dccc7c718a2bde7c00c60b91f4f1e8db"
+    f"?f_q=activityState%3ANew%20activityState%3ARunning%20activityState%3AFailed%20status%3AWarning"
+    f"&f_sort=created%3Adesc"
 )
 
-SYSTEM_ID = "2FF70002AC02298A"
-SYSTEM_NAME = "HQSSSCP3PAR01"
+SYSTEM_ID = SYSTEMS["PROD"]["system_id"]
+SYSTEM_NAME = SYSTEMS["PROD"]["name"]
 ALERT_ID = "dccc7c718a2bde7c00c60b91f4f1e8db"
 
 DEFAULT_USERNAME = os.getenv("THREEPAR_USERNAME", "opropr")
@@ -29,7 +54,7 @@ DEFAULT_PASSWORD = os.getenv("THREEPAR_PASSWORD")
 if not DEFAULT_PASSWORD:
     raise RuntimeError("THREEPAR_PASSWORD environment variable is not set")
 
-SESSION_FILE = BASE_DIR / "threepar_session.json"
+SESSION_FILE = SYSTEMS["PROD"]["session_file"]
 
 DINGTALK_DIR = BASE_DIR.parent / "dingTalk"
 DINGTALK_SCRIPT = DINGTALK_DIR / "dingtalk_send.py"

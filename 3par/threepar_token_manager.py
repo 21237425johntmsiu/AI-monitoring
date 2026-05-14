@@ -9,9 +9,11 @@ from playwright.async_api import async_playwright
 
 from config import (
     THREEPAR_LOGIN,
+    THREEPAR_HOST,
     DEFAULT_USERNAME,
     DEFAULT_PASSWORD,
     SESSION_FILE,
+    SYSTEMS,
     BROWSER_CONFIG,
     AUTH_WAIT,
 )
@@ -20,8 +22,12 @@ from config import (
 class ThreeParTokenManager:
     """Manages 3PAR SSMC authentication sessions with refresh capability."""
 
-    def __init__(self):
-        self.session_file = Path(SESSION_FILE)
+    def __init__(self, system_key="PROD"):
+        sys_config = SYSTEMS.get(system_key, SYSTEMS["PROD"])
+        self.system_key = system_key
+        self.host = sys_config["host"]
+        self.login_url = f"{self.host}/#/login"
+        self.session_file = Path(sys_config["session_file"])
 
     def is_session_expired(self):
         """Check if the saved session is expired (older than 8 hours)."""
@@ -58,8 +64,10 @@ class ThreeParTokenManager:
 
     async def refresh_session(self):
         """Refresh the session by logging in again."""
+        label = self.system_key
         print("=" * 60)
-        print("REFRESHING 3PAR SSMC SESSION")
+        print(f"REFRESHING 3PAR SSMC SESSION ({label})")
+        print(f"URL: {self.host}")
         print("=" * 60)
 
         async with async_playwright() as p:
@@ -74,8 +82,8 @@ class ThreeParTokenManager:
             page = await context.new_page()
 
             try:
-                print(f"[1/5] Navigating to login page: {THREEPAR_LOGIN}")
-                await page.goto(THREEPAR_LOGIN, wait_until='networkidle', timeout=60000)
+                print(f"[1/5] Navigating to login page: {self.login_url}")
+                await page.goto(self.login_url, wait_until='networkidle', timeout=60000)
                 await asyncio.sleep(5)
 
                 print("[2/5] Filling credentials...")
@@ -126,6 +134,8 @@ class ThreeParTokenManager:
 
                 session_data = {
                     "timestamp": datetime.datetime.now().isoformat(),
+                    "host": self.host,
+                    "system_key": self.system_key,
                     "cookies": cookies,
                     "headers": {"User-Agent": user_agent},
                     "session_info": {
@@ -174,17 +184,18 @@ class ThreeParTokenManager:
                 )
                 await context.add_cookies(auth_data['cookies'])
                 page = await context.new_page()
-                
-                await page.goto(THREEPAR_LOGIN.replace('/login', '/#/dashboard'), 
+
+                dashboard_url = self.login_url.replace('/login', '/#/dashboard')
+                await page.goto(dashboard_url,
                                wait_until='domcontentloaded', timeout=30000)
                 await asyncio.sleep(3)
-                
+
                 final_url = page.url
                 is_logged_in = '/login' not in final_url.lower() and '/dashboard' in final_url.lower()
-                
+
                 title = await page.title()
                 print(f"   Session verification: URL={final_url}, Title={title}, LoggedIn={is_logged_in}")
-                
+
                 return is_logged_in
             finally:
                 await browser.close()
@@ -197,10 +208,10 @@ class ThreeParTokenManager:
         else:
             hours_old = self.get_current_session_age_hours()
             print(f"Session is {hours_old:.1f} hours old, verifying with server...")
-            
+
             auth_data = self.load_session()
             is_valid = await self.verify_session_valid(auth_data)
-            
+
             if not is_valid:
                 print("Server rejected session cookies. Refreshing...")
                 return await self.refresh_session()
@@ -209,21 +220,21 @@ class ThreeParTokenManager:
                 return auth_data
 
 
-async def refresh_threepar_session():
+async def refresh_threepar_session(system_key="PROD"):
     """Convenience function to refresh 3PAR session."""
-    manager = ThreeParTokenManager()
+    manager = ThreeParTokenManager(system_key)
     return await manager.refresh_session()
 
 
-async def ensure_fresh_threepar_session():
+async def ensure_fresh_threepar_session(system_key="PROD"):
     """Convenience function to ensure we have a fresh session."""
-    manager = ThreeParTokenManager()
+    manager = ThreeParTokenManager(system_key)
     return await manager.ensure_fresh_session()
 
 
-def is_threepar_session_valid():
+def is_threepar_session_valid(system_key="PROD"):
     """Check if current session is valid."""
-    manager = ThreeParTokenManager()
+    manager = ThreeParTokenManager(system_key)
     return not manager.is_session_expired()
 
 

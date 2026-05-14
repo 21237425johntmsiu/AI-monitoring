@@ -2,13 +2,21 @@
 
 ## Overview
 
-Monitors the HQSSSCP3PAR01 (HPE 3PAR 8200) storage system via SSMC REST API + Playwright
-browser automation. Captures dashboard and alerts screenshots, extracts DOM metrics,
-runs AI analysis (DashScope qwen3.5-flash), and sends severity reports to DingTalk.
+Monitors three 3PAR storage systems via SSMC REST API + Playwright browser automation:
+
+| Env | Name | URL | Hosts |
+|-----|------|-----|-------|
+| PROD | HQSSSCP3PAR01 | https://10.252.224.67:8443 | 13 |
+| DR | TWDSSCP3PAR01 | https://10.247.64.46:8443 | 7 |
+| UAT | TWDSSCP3PAR02 | https://10.247.64.92:8443 | 9 |
+
+Captures dashboard and alerts screenshots, extracts DOM metrics, runs AI analysis
+(DashScope qwen3.5-flash), and sends severity reports to DingTalk.
 
 Project path: /home/hermes/3par/
-Cron schedule: 06:00 daily (no_agent=true, deliver=local, timeout=300s)
-Wrapper script: /root/.hermes/scripts/3par_monitor.sh
+PROD cron schedule: 06:00 daily (no_agent=true, deliver=local, timeout=300s)
+PROD wrapper script: /root/.hermes/scripts/3par_monitor.sh
+Spec fetcher: manual run via `python3 fetch_system_spec.py` (fetches all 3 systems)
 
 ## File Inventory
 
@@ -100,7 +108,37 @@ is only available through the dashboard UI, not REST.
 
 ## Configuration (config.py)
 
-### URLs
+### SYSTEMS Dictionary
+
+config.py defines all three systems in a `SYSTEMS` dict:
+
+```python
+SYSTEMS = {
+    "PROD": {
+        "name": "HQSSSCP3PAR01",
+        "host": "https://10.252.224.67:8443",
+        "system_id": "2FF70002AC02298A",
+        "session_file": threepar_session.json,
+    },
+    "DR": {
+        "name": "TWDSSCP3PAR01",
+        "host": "https://10.247.64.46:8443",
+        "system_id": "2FF70002AC022985",  # Auto-discovered on first fetch
+        "session_file": threepar_session_dr.json,
+    },
+    "UAT": {
+        "name": "TWDSSCP3PAR02",
+        "host": "https://10.247.64.92:8443",
+        "system_id": "2FF70002AC022981",  # Auto-discovered on first fetch
+        "session_file": threepar_session_uat.json,
+    },
+}
+```
+
+Backwards-compatible defaults (`THREEPAR_HOST`, `SYSTEM_ID`, `SYSTEM_NAME`, `SESSION_FILE`)
+point to PROD so existing monitor code (run_once.py, threepar_monitor.py) is unaffected.
+
+### PROD URLs (backwards-compatible defaults)
 - THREEPAR_HOST: https://10.252.224.67:8443
 - THREEPAR_DASHBOARD: {THREEPAR_HOST}/#/dashboard
 - THREEPAR_ALERTS: {THREEPAR_HOST}/#/alerts
@@ -132,7 +170,23 @@ Optional:
 
 ## System Spec Data (fetch_system_spec.py)
 
-Fetched data stored in system_spec.json with these sections:
+`fetch_system_spec.py` fetches from **all three systems** (PROD, DR, UAT) in sequence.
+Each system requires its own Playwright login session — stored in separate session files:
+- `threepar_session.json` (PROD)
+- `threepar_session_dr.json` (DR)
+- `threepar_session_uat.json` (UAT)
+
+Fetched data stored in system_spec.json with top-level `systems` key:
+```json
+{
+  "fetch_time": "...",
+  "systems": {
+    "PROD": { ... spec data ... },
+    "DR": { ... spec data ... },
+    "UAT": { ... spec data ... }
+  }
+}
+```
 
 | Section | Content |
 |---------|---------|
@@ -145,14 +199,26 @@ Fetched data stored in system_spec.json with these sections:
 | recent_alerts | Alerts within last 1 hour |
 | active_alerts_24h | Alerts within last 24 hours |
 
-The prompt_manager.get_system_spec_context() function produces a compact summary:
+The prompt_manager.get_system_spec_context() function produces compact summaries:
+
+**Single system** (for PROD dashboard/alerts AI analysis):
 ```
 ## 3PAR System Spec Context
-- System: HQSSSCP3PAR01 | Model: HPE_3PAR 8200 | State: Normal
-- Control Nodes: 2 total, 2 online
-- CPG Usage: SSD_r5: 98.9% (1026/1038 GiB) **OVER 85%**; CPG_SAS_R6_6D2P: 99.7% (12335/12366 GiB) **OVER 85%**; CPG_SSD_R5_4D1P: 99.5% (5516/5544 GiB) **OVER 85%**
-- Ports: 14 total | Offline: 0:3:1, 1:3:1
-- Hosts: 13 connected
+  [PROD] HQSSSCP3PAR01 | Model: HPE_3PAR 8200 | State: Normal
+  [PROD] Control Nodes: 2 total, 2 online
+  [PROD] CPG Usage: SSD_r5: 98.9% (1026/1038 GiB) **OVER 85%**; ...
+  [PROD] Ports: 14 total | Offline: 0:3:1, 1:3:1
+  [PROD] Hosts: 13 connected
+  [PROD] Recent alerts (1h): 0
+```
+
+**All systems** (get_system_spec_context() with no argument):
+```
+## 3PAR System Spec Context (PROD + DR + UAT)
+
+  [PROD] HQSSSCP3PAR01 | ...
+  [DR] TWDSSCP3PAR01 | ...
+  [UAT] TWDSSCP3PAR02 | ...
 ```
 
 This is appended to both dashboard and alerts AI prompts automatically.
