@@ -54,43 +54,68 @@ Spec fetcher: manual run via `python3 fetch_system_spec.py` (fetches all 3 syste
 ### Dependency Graph
 
 ```
-run_once.py
-  ├── threepar_monitor.py
-  │     ├── threepar_token_manager.py
-  │     ├── ai_analysis.py
-  │     │     └── prompt_manager.py (get_system_spec_context → system_spec.json)
+run_once.py (PROD + DR + UAT unified flow)
+  ├── fetch_system_spec.py → system_spec.json (all 3 systems)
+  ├── capture_all_for_system() → per-env Playwright capture
+  │     ├── threepar_token_manager.py (per-env sessions)
   │     └── config.py
-  └── dingtalk_sender.py
-        └── config.py
-```
+  ├── analyze_dashboard/alerts() → AI via DashScope
+  │     └── prompt_manager.py
+  │           ├── prompts/threepar_dashboard.md
+  │           ├── prompts/threepar_alerts.md
+  │           ├── get_system_spec_context() → system_spec.json
+  │           └── analysis_history → PROD results shared with DR/UAT
+  └── build_report + send_dingtalk + save_ai_responses
+        └── dingtalk_sender.py
 
-fetch_system_spec.py is standalone — run manually or scheduled to refresh system_spec.json.
+ai_analysis.py (legacy single-system monitor, still PROD-only)
+  └── prompt_manager.py (PROD defaults)
+```
 
 ### Execution Flow
 
-1. **Auth**: threepar_token_manager.ensure_fresh_session()
-   - Loads saved cookies from threepar_session.json
-   - Verifies session by hitting a protected page
-   - If expired (8hr), uses Playwright to re-login with env credentials
-   - Saves fresh session to threepar_session.json
+1. **Spec Fetch** (fetch_system_specs for PROD, DR, UAT):
+   - REST API fetches all 3 systems → system_spec.json
+   - Each system requires Playwright login (separate session files)
+   - Saves combined JSON with `systems` key and text summary
 
-2. **Capture** (threepar_monitor.py → capture_all()):
-   - **Dashboard**: Navigate to THREEPAR_DASHBOARD, wait networkidle + SPA_RENDER_WAIT,
-     screenshot → media/, extract DOM metrics (capacity %, unprotected volumes, RMC, compaction)
-   - **Alerts**: Navigate to THREEPAR_ALERTS, wait networkidle + SPA_RENDER_WAIT,
-     screenshot → media/, extract DOM metrics (total alerts, sqlite errors, alert states)
+2. **Capture + AI** (per system, sequentially PROD → DR → UAT):
+   - **Auth**: ThreeParTokenManager(system_key).ensure_fresh_session()
+   - **Dashboard**: Navigate, screenshot, extract DOM metrics
+   - **AI Dashboard**: DashScope qwen3.5-flash analysis with prompt
+   - **AI Alerts**: DashScope qwen3.5-flash analysis with prompt
+   - **PROD → Store**: PROD analysis stored in prompt_manager.analysis_history
+   - **DR/UAT → Reference**: DR/UAT prompts include PROD analysis as context
 
-3. **Analysis** (ai_analysis.py):
-   - AI vision analysis on each screenshot using DashScope qwen3.5-flash
-   - prompt_manager.get_system_spec_context() appends current system spec data
-     (CPG usage with >85% flags, node health, offline ports, host count) to prompts
-   - Severity from AI analysis; fallback to DOM metrics if AI fails
-
-4. **Report** (run_once.py → build_report()):
-   - Merges dashboard + alerts results, picks highest severity
-   - Collects all abnormality messages
-   - send_dingtalk() → hardcoded "[06:00] Check 3PAR Status — Severity: {severity}"
+3. **Report** (run_once.py → build_combined_report()):
+   - Combines all 3 system reports
+   - Overall severity = highest of PROD/DR/UAT
+   - send_dingtalk() → "[06:00] Check 3PAR Status (PROD+DR+UAT) — Severity: {severity}"
    - save_ai_responses() → 3par/logs/3par_ai_analysis_{YYYYMMDD_HHMMSS}.txt
+
+### Cross-Environment Analysis History
+
+PROD is the primary environment — its AI analysis results serve as the
+baseline reference for DR and UAT comparison:
+
+1. After PROD dashboard + alerts AI analysis completes, results are stored:
+   `prompt_manager.store_analysis("PROD", "dashboard", result)`
+2. When analyzing DR/UAT, the prompt includes PROD's findings:
+   `prod_analysis = prompt_manager.get_prod_analysis_context()`
+3. The AI is instructed to compare DR/UAT against PROD patterns and
+   note shared vs environment-specific issues.
+
+### Alert Time Filter (7-day window)
+
+All alerts analysis uses a 7-day rolling window from the current date.
+Alerts older than 7 days are completely excluded from:
+- total_alerts count
+- unique_alert_messages
+- abnormalities list
+- AI notes/summary
+
+If all visible alerts are older than 7 days, the AI reports:
+`total_alerts=0, severity="NORMAL", abnormalities=[]`
 
 ## SSMC REST API Endpoints
 
@@ -225,10 +250,40 @@ This is appended to both dashboard and alerts AI prompts automatically.
 
 ## AI Prompts (prompts/)
 
-- threepar_dashboard.md: Analyzes dashboard screenshot for capacity %, compaction ratio,
-  unprotected volumes, RMC status. Returns JSON with values + severity + abnormalities.
-- threepar_alerts.md: Analyzes alerts page screenshot for total alert count, sqlite errors,
-  alert states (New/Running/Failed). Returns JSON with values + severity + abnormalities.
+All prompts are managed by `prompt_manager.py` and stored in `prompts/*.md`.
+PROD is the primary environment — prompts use template variables filled per-system.
+
+### Template Variables
+| Variable | Description |
+|----------|-------------|
+| {system_key} | "PROD", "DR", or "UAT" |
+| {system_name} | Host name (e.g. HQSSSCP3PAR01) |
+| {host} | SSMC URL |
+| {model} | HPE_3PAR 8200 |
+| {spec_context} | System spec summary from system_spec.json |
+| {current_date} | Today's date (alerts prompt only) |
+| {prod_analysis} | PROD AI analysis summary (DR/UAT prompts only) |
+
+### Prompt Files
+- **threepar_dashboard.md**: Analyzes dashboard screenshot for capacity %,
+  compaction ratio, unprotected volumes, RMC status. Returns JSON with
+  values + severity + abnormalities.
+- **threepar_alerts.md**: Analyzes alerts page screenshot for alert counts,
+  sqlite errors, alert states. 7-day time filter enforced. Returns JSON
+  with values + severity + abnormalities.
+
+### Cross-Env Context Flow
+```
+PROD dashboard AI ─┐
+                   ├──→ prompt_manager.store_analysis("PROD", ...)
+PROD alerts  AI ───┘
+                            ↓
+                   prompt_manager.get_prod_analysis_context()
+                            ↓
+          Injected into DR/UAT prompts as {prod_analysis}
+                            ↓
+                   DR/UAT AI compares against PROD baseline
+```
 
 ## Operational Commands
 
