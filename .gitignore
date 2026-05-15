@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Session files (contain auth cookies, regenerated)
+*.json
+
+# Media and logs (generated, 7-day retention)
+*/media/
+*/logs/
+*/dingtalk_logs/
+*/dingtalk_logs/
+*/reports/
+
+# Auth cookies
+*_auth_cookies.json
+*_auth_tokens.json
+*_session*.json
+
+# Root logs
+logs/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
