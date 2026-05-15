@@ -1,5 +1,6 @@
 """Prompt Manager Module for 3PAR AI Analysis."""
 
+import datetime
 import json
 import os
 from pathlib import Path
@@ -62,6 +63,7 @@ def get_alerts_analysis_prompt():
     from config import SYSTEMS, SYSTEM_NAME
     cfg = SYSTEMS.get("PROD", {})
     spec_context = get_system_spec_context()
+    current_date = datetime.datetime.now().strftime("%Y-%m-%d (%A)")
     return prompt_manager.format_prompt(
         "threepar_alerts",
         system_key="PROD",
@@ -69,6 +71,7 @@ def get_alerts_analysis_prompt():
         host=cfg.get("host", ""),
         model=cfg.get("model", ""),
         spec_context=spec_context,
+        current_date=current_date,
     )
 
 

@@ -435,6 +435,7 @@ def analyze_alerts(screenshot_path, system_key, spec_data):
     """Analyze alerts screenshot using prompt from prompts/ dir."""
     spec_context = _build_system_spec_context(system_key, spec_data)
     cfg = SYSTEMS.get(system_key, {})
+    current_date = datetime.datetime.now().strftime("%Y-%m-%d (%A)")
     prompt = prompt_manager.format_prompt(
         "threepar_alerts",
         system_key=system_key,
@@ -442,6 +443,7 @@ def analyze_alerts(screenshot_path, system_key, spec_data):
         host=cfg.get("host", "?"),
         model=cfg.get("model", "?"),
         spec_context=spec_context,
+        current_date=current_date,
     )
     image_b64 = _encode_image(screenshot_path)
     messages = [{"role": "user", "content": [
