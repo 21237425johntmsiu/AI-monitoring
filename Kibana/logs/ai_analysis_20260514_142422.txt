@@ -1,0 +1,31 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260514_142354
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+关键监控面板（失败率、处理时间）无数据返回，需排查数据源。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 325178
+  TAPOUT Count: 540951
+  BookingTransactions Send Count: 648635
+  Journey_SSCP_Assemble: 321241
+  Journey_Send_TO_CPP: 321245
+  Journey_Receive_Paysresult: 321071
+  MTR APP Bind Count: 1
+  GRK_ONLINE_NUM: 2318
+  NAK_COUNT: 57
+  JourneyABCDCount: 11
+
+
+Abnormalities:
+  - Panel 'TD_SEND_AFC_FAIL_RATE' shows 'No results found'
+  - Panel 'CRM_Request_Fail_Rate' shows 'No results found'
+  - Panel 'CRM_Request_Process_time' shows 'No results found'
+

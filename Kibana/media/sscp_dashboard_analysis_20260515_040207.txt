@@ -1,0 +1,33 @@
+SSCP DASHBOARD ANALYSIS REPORT
+==================================================
+Analysis Timestamp: 2026-05-15 04:02:07
+Page Title: SSCP Scheduled Job Monitoring Dashboard - Kibana
+
+HEADINGS:
+--------------------
+- H2: This dashboard is empty. Let’s fill it up!
+- H2: This dashboard is empty. Let’s fill it up!
+
+METRIC PANELS:
+--------------------
+
+PANELS:
+--------------------
+
+CHARTS:
+--------------------
+
+ALERTS:
+--------------------
+- No results found
+- No results found
+
+Table 1 (50 rows):
+  Headers: Time, kubernetes.labels.app, jobName, jobGroupName, jobAlertType
+  Row 1: , May 15, 2026 @ 04:00:00.695, sscp-schedule, refreshAcToken, sscp-payment
+  Row 2: , May 15, 2026 @ 03:40:00.400, sscp-schedule, refreshAcToken, sscp-payment
+  Row 3: , May 15, 2026 @ 03:20:00.345, sscp-schedule, refreshAcToken, sscp-payment
+  Row 4: , May 15, 2026 @ 03:00:00.584, sscp-schedule, refreshAcToken, sscp-payment
+  Row 5: , May 15, 2026 @ 02:40:00.442, sscp-schedule, refreshAcToken, sscp-payment
+  ... (45 more rows)
+

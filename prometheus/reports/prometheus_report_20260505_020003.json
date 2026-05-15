@@ -1,0 +1,193 @@
+{
+  "timestamp": "2026-05-05 02:00:03 CST",
+  "severity": "CRITICAL",
+  "active_alerts_count": 8,
+  "down_targets_count": 4,
+  "ai_summary": "存在关键DaemonSet滚动更新卡住（kube-proxy和kube-flannel未完全就绪），以及多个Aqua安全组件Pod的CPU严重节流（最高39.12%）；另有一个始终触发的Watchdog告警（属正常监控机制）。",
+  "ai_risk_level": "HIGH",
+  "alert_details": [
+    {
+      "name": "Watchdog",
+      "state": "firing",
+      "severity": "none",
+      "labels": {
+        "alertname": "Watchdog",
+        "severity": "none"
+      },
+      "instance": "",
+      "value": "1e+00",
+      "active_since": "2026-04-29T17:59:45.470372903Z",
+      "message": "This is an alert meant to ensure that the entire alerting pipeline is functional.\nThis alert is always firing, therefore it should always be firing in Alertmanager\nand always fire against a receiver. There are integrations with various notification\nmechanisms that send a notification when this alert is not firing. For example the\n\"DeadMansSnitch\" integration in PagerDuty.\n"
+    },
+    {
+      "name": "KubeDaemonSetRolloutStuck",
+      "state": "firing",
+      "severity": "critical",
+      "labels": {
+        "alertname": "KubeDaemonSetRolloutStuck",
+        "daemonset": "kube-proxy",
+        "endpoint": "http",
+        "instance": "10.174.9.224:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kube-system",
+        "pod": "prometheus-operator-kube-state-metrics-54d88744d6-2z6d2",
+        "service": "prometheus-operator-kube-state-metrics",
+        "severity": "critical"
+      },
+      "instance": "10.174.9.224:8080",
+      "value": "9.230769230769231e-01",
+      "active_since": "2026-01-25T17:31:17Z",
+      "message": "Only 92.31% of the desired Pods of DaemonSet kube-system/kube-proxy are scheduled and ready."
+    },
+    {
+      "name": "KubeDaemonSetRolloutStuck",
+      "state": "firing",
+      "severity": "critical",
+      "labels": {
+        "alertname": "KubeDaemonSetRolloutStuck",
+        "daemonset": "kube-flannel-ds-amd64",
+        "endpoint": "http",
+        "instance": "10.174.9.224:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kube-system",
+        "pod": "prometheus-operator-kube-state-metrics-54d88744d6-2z6d2",
+        "service": "prometheus-operator-kube-state-metrics",
+        "severity": "critical"
+      },
+      "instance": "10.174.9.224:8080",
+      "value": "9.230769230769231e-01",
+      "active_since": "2026-01-25T17:31:17Z",
+      "message": "Only 92.31% of the desired Pods of DaemonSet kube-system/kube-flannel-ds-amd64 are scheduled and ready."
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "firing",
+      "severity": "warning",
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-frqvq",
+        "severity": "warning"
+      },
+      "instance": "",
+      "value": "3.6245110821382004e-01",
+      "active_since": "2026-05-04T13:25:34.559334876Z",
+      "message": "36.25% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-frqvq."
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "firing",
+      "severity": "warning",
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-zk4vw",
+        "severity": "warning"
+      },
+      "instance": "",
+      "value": "2.8376844494892167e-01",
+      "active_since": "2026-05-04T17:21:04.559334876Z",
+      "message": "28.38% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-zk4vw."
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "firing",
+      "severity": "warning",
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-z4hn7",
+        "severity": "warning"
+      },
+      "instance": "",
+      "value": "2.802768166089965e-01",
+      "active_since": "2026-05-04T17:36:34.559334876Z",
+      "message": "28.03% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-z4hn7."
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "firing",
+      "severity": "warning",
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-g466h",
+        "severity": "warning"
+      },
+      "instance": "",
+      "value": "3.9122596153846156e-01",
+      "active_since": "2026-05-04T01:49:04.559334876Z",
+      "message": "39.12% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-g466h."
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "pending",
+      "severity": "warning",
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-pbdz4",
+        "severity": "warning"
+      },
+      "instance": "",
+      "value": "3.209134615384615e-01",
+      "active_since": "2026-05-04T17:48:04.559334876Z",
+      "message": "32.09% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-pbdz4."
+    }
+  ],
+  "target_details": [
+    {
+      "job": "kubernetes-pod",
+      "instance": "10.174.3.237:8181",
+      "health": "down",
+      "last_error": "server returned HTTP status 404 Not Found",
+      "last_scrape": "2026-05-04T17:59:59.549304941Z",
+      "scrape_duration_seconds": 0
+    },
+    {
+      "job": "kubernetes-pod",
+      "instance": "10.174.6.179:8181",
+      "health": "down",
+      "last_error": "server returned HTTP status 404 Not Found",
+      "last_scrape": "2026-05-04T17:59:42.416107962Z",
+      "scrape_duration_seconds": 0
+    },
+    {
+      "job": "kubernetes-pod",
+      "instance": "10.174.7.228:8181",
+      "health": "down",
+      "last_error": "server returned HTTP status 404 Not Found",
+      "last_scrape": "2026-05-04T17:59:53.458175351Z",
+      "scrape_duration_seconds": 0
+    },
+    {
+      "job": "kubernetes-pod",
+      "instance": "10.174.8.162:8181",
+      "health": "down",
+      "last_error": "server returned HTTP status 404 Not Found",
+      "last_scrape": "2026-05-04T17:59:55.750403754Z",
+      "scrape_duration_seconds": 0
+    }
+  ],
+  "metrics_summary": {
+    "istio_cpu_usage": 4,
+    "istio_memory_usage": 4,
+    "kafka_cpu_usage": 1,
+    "kafka_memory_usage": 1,
+    "etcd_grpc_latency": 0,
+    "etcd_http_latency": 0,
+    "etcd_commit_duration": 3,
+    "etcd_fsync_duration": 3,
+    "etcd_leader_changes": 3,
+    "kube_api_health": 0,
+    "kube_controller_health": 0,
+    "kube_scheduler_health": 0,
+    "kubelet_health": 0,
+    "up": 132
+  }
+}

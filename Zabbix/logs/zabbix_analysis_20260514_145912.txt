@@ -1,0 +1,17 @@
+============================================================
+Zabbix Monitor
+Time: 2026-05-14 14:59:12 CST
+Severity: NORMAL
+============================================================
+
+Metrics:
+  disaster_count: 0
+  high_count: 0
+  average_count: 0
+  warning_count: 0
+  total_problem_rows: 0
+  total_problem_hosts: 0
+  red_hosts_count: 0
+
+
+No abnormalities detected.

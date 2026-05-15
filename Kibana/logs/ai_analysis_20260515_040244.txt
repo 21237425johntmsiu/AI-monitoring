@@ -1,0 +1,27 @@
+============================================================
+Dashboard: SSCP Scheduled Job Monitoring (sscp_job_monitoring)
+Time: 20260515_040207
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+批量任务严重异常，88个失败实例中绝大部分集中在refreshAcToken任务的早间时段。
+
+
+Key Metrics:
+  schedule_success_count: 21568
+  batch_failed: 88
+  batch_timeout: 0
+  batch_not_execute: 0
+  total_abnormal_jobs: 88
+  top_failed_job: refreshAcToken
+  top_failed_job_count: 85
+
+
+Abnormalities:
+  - Batch failed count is 88, exceeding critical threshold of 50.
+  - Top failure job is refreshAcToken with 85 failures (approx 96.6% of total).
+  - Failures heavily concentrated in early morning hours (02:00 - 04:00).
+  - Secondary failures: highRiskCapacityClean (2), ocptMonitorHistoryWeekEndDelete (1).
+

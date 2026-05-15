@@ -1,0 +1,26 @@
+============================================================
+Dashboard: SSCP Scheduled Job Monitoring (sscp_job_monitoring)
+Time: 20260514_141238
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+refreshAcToken 任务的高频失败是导致本次告警的主要原因，系统处于严重异常状态
+
+
+Key Metrics:
+  schedule_success_count: 29371
+  batch_failed: 119
+  batch_timeout: 0
+  batch_not_execute: 0
+  total_abnormal_jobs: 119
+  top_failed_job: refreshAcToken
+  top_failed_job_count: 115
+
+
+Abnormalities:
+  - 批处理任务失败总数达到119个，远超阈值（>50）
+  - 关键任务 refreshAcToken 出现大量故障，5月13日单日失败72次，5月14日失败43次
+  - 次要任务 highRiskCapacityClean 和 ocptMonitorHistoryWeekEndDelete 也存在少量失败记录
+

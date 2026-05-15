@@ -1,0 +1,32 @@
+============================================================
+Prometheus K8s Monitor
+Time: 2026-05-14 14:55:13
+Severity: CRITICAL
+Risk Level: CRITICAL
+Source: ai
+============================================================
+
+AI Summary:
+集群存在关键节点监控丢失及核心网络组件部署受阻，同时 Aqua 安全组件面临严重的 CPU 资源争用问题。建议立即检查节点状态并优化资源配置。
+
+
+Root Cause:
+多节点 Kubelet 指标接口异常（404）导致采集失败，伴随 Flannel 与 Proxy 守护集未完全就绪；Aqua 容器 CPU 限制过低引发持续节流。
+
+
+Recommendations:
+  1. 检查 IP 为 10.174.x.x 的节点健康状况并重启 Kubelet 服务
+  2. 排查 DaemonSet 未就绪节点的 Taints、PVC 或系统资源限制
+  3. 增加 Aqua 命名空间下容器的 CPU Requests 值以减少性能损耗
+
+
+Active Alerts:
+  - Watchdog [none] 
+  - KubeDaemonSetRolloutStuck [critical] 10.174.9.224:8080
+  - KubeDaemonSetRolloutStuck [critical] 10.174.9.224:8080
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 

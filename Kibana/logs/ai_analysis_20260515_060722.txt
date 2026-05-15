@@ -1,0 +1,30 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260515_060708
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+核心流量指标正常，但三个关键的失败率和过程时间监控面板缺失数据，需紧急排查数据源连接。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 217176
+  TAPOUT Count: 401269
+  BookingTransactionsSend Count: 437893
+  Journey_SSCP_Assemble: 218958
+  Journey_Send_TO_CPP: 218958
+  Journey_Receive_Payresult: 218845
+  MTR APPBind Count: 1
+  GRK_ONLINE_NUM: 2312
+  NAK_COUNT: 44
+  JourneyABCDCount: 13
+
+
+Abnormalities:
+  - 关键监控面板 TD_SEND_AFC_FAIL_RATE、CRM_Request_Fail_Rate、CRM_Request_Process_time 显示“No results found”（无结果），表明这些关键指标的数据采集或查询可能已中断。
+  - MTR APPBind Count 仅为 1，相对于巨大的交易量而言显得异常低。
+

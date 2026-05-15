@@ -1,0 +1,13 @@
+{
+  "total_alerts": 0,
+  "active_alerts": 0,
+  "new_alerts": 0,
+  "running_alerts": 0,
+  "failed_alerts": 0,
+  "max_severity": "Info",
+  "unique_alert_messages": [],
+  "recurring_alerts": [],
+  "severity": "NORMAL",
+  "abnormalities": [],
+  "notes": "根据7天过滤规则（截止日期2026-05-08），截图中所有警报（最新创建时间为2026-04-11）均被排除。当前监控窗口内无活动警报。"
+}

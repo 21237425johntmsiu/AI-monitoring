@@ -1,0 +1,13 @@
+============================================================
+Zabbix Network Usage Monitor
+Time: 2026-05-14 14:58:18
+Severity: NORMAL
+============================================================
+
+Chart Results:
+  Network Usage — Host 10333 (Graph 3965): OK
+    Screenshot: netusage_Network_Usage_-_Host_10333_(Graph_3965)_20260514_145752.png
+  Network Usage — Host 10328 (Graph 3996): OK
+    Screenshot: netusage_Network_Usage_-_Host_10328_(Graph_3996)_20260514_145818.png
+
+All network charts captured successfully — no anomalies detected.

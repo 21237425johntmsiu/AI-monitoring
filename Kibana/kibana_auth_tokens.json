@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-05-15T06:01:52.311989",
+  "cookies": [
+    {
+      "name": "sid",
+      "value": "Fe26.2**685f0799b9456059fb824a20d817097083740f0697d1141b34cfd881f98f553b*BCG0X-nycF0xrc0QmhACfA*H7syUZfhdoYXUSAy5Q4fP0aJczET0WUHx0rAheznmnlOUWOfPebGjvhWADwFDLreIpQBxeqEHgY8VG3QKaQ6SEBMoSnnTi7sMz2PwjWTI4bAasduN_sGci0sbr66DxwWKlFXgsnOEY_XI_Hrjl5g5w**2ac0dd101757e14439269ae963f3a6a034db3818e86e3f234b87783095d69e99*boj7VmHoXoLYBJnSOUQqYPKP2yrYoLipTIhXeZ0r13A",
+      "domain": "kibana001.sscp.mtr.com.hk",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "headers": {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/147.0.7727.15 Safari/537.36"
+  },
+  "session_info": {
+    "url": "https://kibana001.sscp.mtr.com.hk/login.php",
+    "title": ""
+  },
+  "storage": {
+    "cookies": [
+      {
+        "name": "sid",
+        "value": "Fe26.2**685f0799b9456059fb824a20d817097083740f0697d1141b34cfd881f98f553b*BCG0X-nycF0xrc0QmhACfA*H7syUZfhdoYXUSAy5Q4fP0aJczET0WUHx0rAheznmnlOUWOfPebGjvhWADwFDLreIpQBxeqEHgY8VG3QKaQ6SEBMoSnnTi7sMz2PwjWTI4bAasduN_sGci0sbr66DxwWKlFXgsnOEY_XI_Hrjl5g5w**2ac0dd101757e14439269ae963f3a6a034db3818e86e3f234b87783095d69e99*boj7VmHoXoLYBJnSOUQqYPKP2yrYoLipTIhXeZ0r13A",
+        "domain": "kibana001.sscp.mtr.com.hk",
+        "path": "/",
+        "expires": -1,
+        "httpOnly": true,
+        "secure": false,
+        "sameSite": "Lax"
+      }
+    ],
+    "origins": []
+  },
+  "session_id": "1778796112.313447",
+  "url_at_capture": "https://kibana001.sscp.mtr.com.hk/login.php",
+  "api_login_success": true
+}

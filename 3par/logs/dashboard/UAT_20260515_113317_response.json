@@ -1,0 +1,56 @@
+{
+  "total_max_gib": 38194,
+  "total_online_gib": 19444,
+  "total_free_gib": 18250,
+  "total_usage_pct": 52,
+  "ssd_max_gib": 21444,
+  "ssd_online_gib": 11580,
+  "ssd_usage_pct": 54,
+  "fc_max_gib": 16750,
+  "fc_online_gib": 8375,
+  "fc_usage_pct": 50,
+  "nl_max_gib": 0,
+  "nl_online_gib": 0,
+  "nl_usage_pct": 0,
+  "compaction_ratio": "2.8:1",
+  "unprotected_volumes": 51,
+  "unprotected_gib": 25558.0,
+  "rmc_configured": false,
+  "cpgs": [
+    {
+      "name": "CPG_SSD_R5_4D1P",
+      "max_gib": 4340,
+      "online_gib": 4308,
+      "free_gib": 32,
+      "usage_pct": 99.3,
+      "raid_type": "R5_4D1P",
+      "device_type": "SSD"
+    },
+    {
+      "name": "SSD_r5",
+      "max_gib": 2060,
+      "online_gib": 2050,
+      "free_gib": 10,
+      "usage_pct": 99.5,
+      "raid_type": "R5",
+      "device_type": "SSD"
+    },
+    {
+      "name": "CPG_SAS_R6_8D2P",
+      "max_gib": 3694,
+      "online_gib": 3110,
+      "free_gib": 584,
+      "usage_pct": 84.2,
+      "raid_type": "R6_8D2P",
+      "device_type": "FC"
+    }
+  ],
+  "severity": "CRITICAL",
+  "abnormalities": [
+    "CPG_CPG_SSD_R5_4D1P usage exceeds 95% (99.3%)",
+    "CPG_SSD_r5 usage exceeds 95% (99.5%)",
+    "Unprotected volumes detected: 51 volumes (25,558 GiB)",
+    "RMC protection is not configured"
+  ],
+  "notes": "系统总体容量使用率适中（52%），但关键SSD CPG存在严重耗尽风险（接近100%）。超过一半的分配容量（约25TB）处于无保护状态且未配置RMC，存在极高数据丢失风险。"
+}

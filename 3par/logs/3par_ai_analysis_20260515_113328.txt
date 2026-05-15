@@ -1,0 +1,100 @@
+======================================================================
+3PAR SSMC Monitor — PROD + DR + UAT
+Time: 2026-05-15 11:33:28 CST
+Overall Severity: CRITICAL
+======================================================================
+
+System Spec Summary:
+PROD (HQSSSCP3PAR01): HPE_3PAR 8200 | State: Normal | Nodes: 2 (2 online, 0 offline) | Hosts: 13 | CPGs: 3 critical, 0 warning | Alerts 1h: 0
+DR (TWDSSCP3PAR01): HPE_3PAR 8200 | State: Normal | Nodes: 2 (2 online, 0 offline) | Hosts: 7 | CPGs: 3 critical, 0 warning | Alerts 1h: 0
+UAT (TWDSSCP3PAR02): HPE_3PAR 8200 | State: Normal | Nodes: 2 (2 online, 0 offline) | Hosts: 9 | CPGs: 2 critical, 0 warning | Alerts 1h: 0
+
+----------------------------------------------------------------------
+  [PROD] HQSSSCP3PAR01
+  Severity: CRITICAL
+  Time: 2026-05-15 11:29:54 CST
+----------------------------------------------------------------------
+
+AI Analysis:
+Dashboard AI: While overall cluster utilization is healthy at 38% (32TB used of 84TB), there are severe hotspots in specific CPGs nearing exhaustion (near 100%). Additionally, nearly half of the allocated storage is currently unprotected, indicating a significant risk and a missing RMC configuration.
+Alerts AI: 过去7天监控窗口内无警报（所有可见警报创建时间均早于截止日）
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 45
+  rmc_configured: False
+  compaction_ratio: 1.9:1
+  total_alerts: 0
+  sqlite_db_errors: N/A
+  spec_model: HPE_3PAR 8200
+  spec_nodes: 2 total, 2 online
+  spec_hosts: 13
+  spec_critical_cpgs: SSD_r5, CPG_SAS_R6_6D2P, CPG_SSD_R5_4D1P
+
+Abnormalities:
+  - [Dashboard] Three CPGs are critically over 95% full (SSD_r5: 98.9%, CPG_SAS_R6_6D2P: 99.8%, CPG_SSD_R5_4D1P: 99.5%).
+  - [Dashboard] Significant unprotected data volume detected: 45 volumes totaling 35,214 GiB (approx 45% of total allocated capacity).
+  - [Dashboard] RMC protection is not configured.
+
+----------------------------------------------------------------------
+  [DR] TWDSSCP3PAR01
+  Severity: CRITICAL
+  Time: 2026-05-15 11:31:49 CST
+----------------------------------------------------------------------
+
+AI Analysis:
+Dashboard AI: 虽然整体集群利用率较低（28%），但系统规格上下文显示特定CPG池（SSD和FC）已接近耗尽（>98%）。此外，系统中存在大量未受保护的数据卷（21.6 TB），且未配置RMC复制保护，导致存储数据面临较高风险。整体压缩比为2.6:1，效率尚可。
+Alerts AI: 根据7天过滤规则（截止日期2026-05-08），截图中所有警报（最新创建时间为2026-04-11）均被排除。当前监控窗口内无活动警报。
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 46
+  rmc_configured: False
+  compaction_ratio: 2.6:1
+  total_alerts: 0
+  sqlite_db_errors: N/A
+  spec_model: HPE_3PAR 8200
+  spec_nodes: 2 total, 2 online
+  spec_hosts: 7
+  spec_critical_cpgs: SSD_r5, CPG_SSD_R5_4D1P, CPG_SAS_R6_6D2P
+
+Abnormalities:
+  - [Dashboard] Critical CPG saturation: 'SSD_r5' at 98.9% (near exhaustion).
+  - [Dashboard] Critical CPG saturation: 'CPG_SSD_R5_4D1P' at 99.3% (near exhaustion).
+  - [Dashboard] Critical CPG saturation: 'CPG_SAS_R6_6D2P' at 98.6% (near exhaustion).
+  - [Dashboard] Significant unprotected data volume detected: 46 volumes totaling 21,667 GiB.
+  - [Dashboard] RMC protection is not configured (Protected volumes: 0).
+
+----------------------------------------------------------------------
+  [UAT] TWDSSCP3PAR02
+  Severity: CRITICAL
+  Time: 2026-05-15 11:33:28 CST
+----------------------------------------------------------------------
+
+AI Analysis:
+Dashboard AI: 系统总体容量使用率适中（52%），但关键SSD CPG存在严重耗尽风险（接近100%）。超过一半的分配容量（约25TB）处于无保护状态且未配置RMC，存在极高数据丢失风险。
+Alerts AI: 7天监控窗口内无警报（所有可见警报创建时间均早于截止日）
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 51
+  rmc_configured: False
+  compaction_ratio: 2.8:1
+  total_alerts: 0
+  sqlite_db_errors: N/A
+  spec_model: HPE_3PAR 8200
+  spec_nodes: 2 total, 2 online
+  spec_hosts: 9
+  spec_critical_cpgs: CPG_SSD_R5_4D1P, SSD_r5
+
+Abnormalities:
+  - [Dashboard] CPG_CPG_SSD_R5_4D1P usage exceeds 95% (99.3%)
+  - [Dashboard] CPG_SSD_r5 usage exceeds 95% (99.5%)
+  - [Dashboard] Unprotected volumes detected: 51 volumes (25,558 GiB)
+  - [Dashboard] RMC protection is not configured

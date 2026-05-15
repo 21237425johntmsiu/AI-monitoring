@@ -1,0 +1,661 @@
+2026-04-30 12:54:21,919 - INFO - ============================================================
+2026-04-30 12:54:21,919 - INFO - CONTINUOUS KIBANA TOKEN REFRESH SERVICE STARTED
+2026-04-30 12:54:21,919 - INFO - ============================================================
+2026-04-30 12:54:21,919 - INFO - Token is 0.0 hours old (still valid)
+2026-04-30 12:54:21,919 - INFO - Next check scheduled for: 2026-04-30 13:54:21
+2026-04-30 13:54:21,925 - INFO - Token is 0.0 hours old (still valid)
+2026-04-30 13:54:21,925 - INFO - Next check scheduled for: 2026-04-30 14:54:21
+2026-04-30 14:54:21,933 - INFO - Token is 0.5 hours old (still valid)
+2026-04-30 14:54:21,933 - INFO - Next check scheduled for: 2026-04-30 15:54:21
+2026-04-30 15:54:21,943 - INFO - Token is 0.0 hours old (still valid)
+2026-04-30 15:54:21,943 - INFO - Next check scheduled for: 2026-04-30 16:54:21
+2026-04-30 16:54:21,948 - INFO - Token is 0.9 hours old (still valid)
+2026-04-30 16:54:21,949 - INFO - Next check scheduled for: 2026-04-30 17:54:21
+2026-04-30 17:54:21,954 - INFO - Token is 0.9 hours old (still valid)
+2026-04-30 17:54:21,954 - INFO - Next check scheduled for: 2026-04-30 18:54:21
+2026-04-30 18:54:21,959 - INFO - Token is 0.9 hours old (still valid)
+2026-04-30 18:54:21,959 - INFO - Next check scheduled for: 2026-04-30 19:54:21
+2026-04-30 19:54:21,964 - INFO - Token is 0.9 hours old (still valid)
+2026-04-30 19:54:21,964 - INFO - Next check scheduled for: 2026-04-30 20:54:21
+2026-04-30 20:54:21,969 - INFO - Token is 0.9 hours old (still valid)
+2026-04-30 20:54:21,969 - INFO - Next check scheduled for: 2026-04-30 21:54:21
+2026-04-30 21:54:21,974 - INFO - Token is 0.9 hours old (still valid)
+2026-04-30 21:54:21,974 - INFO - Next check scheduled for: 2026-04-30 22:54:21
+2026-04-30 22:54:21,979 - INFO - Token is 0.9 hours old (still valid)
+2026-04-30 22:54:21,979 - INFO - Next check scheduled for: 2026-04-30 23:54:21
+2026-04-30 23:54:21,985 - INFO - Token is 0.9 hours old (still valid)
+2026-04-30 23:54:21,985 - INFO - Next check scheduled for: 2026-05-01 00:54:21
+2026-05-01 00:54:21,990 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 00:54:21,990 - INFO - Next check scheduled for: 2026-05-01 01:54:21
+2026-05-01 01:54:21,995 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 01:54:21,995 - INFO - Next check scheduled for: 2026-05-01 02:54:21
+2026-05-01 02:54:22,000 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 02:54:22,000 - INFO - Next check scheduled for: 2026-05-01 03:54:22
+2026-05-01 03:54:22,005 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 03:54:22,005 - INFO - Next check scheduled for: 2026-05-01 04:54:22
+2026-05-01 04:54:22,010 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 04:54:22,010 - INFO - Next check scheduled for: 2026-05-01 05:54:22
+2026-05-01 05:54:22,015 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 05:54:22,015 - INFO - Next check scheduled for: 2026-05-01 06:54:22
+2026-05-01 06:54:22,020 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 06:54:22,020 - INFO - Next check scheduled for: 2026-05-01 07:54:22
+2026-05-01 07:54:22,025 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 07:54:22,026 - INFO - Next check scheduled for: 2026-05-01 08:54:22
+2026-05-01 08:54:22,031 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 08:54:22,031 - INFO - Next check scheduled for: 2026-05-01 09:54:22
+2026-05-01 09:54:22,036 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 09:54:22,036 - INFO - Next check scheduled for: 2026-05-01 10:54:22
+2026-05-01 10:54:22,041 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 10:54:22,041 - INFO - Next check scheduled for: 2026-05-01 11:54:22
+2026-05-01 11:54:22,046 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 11:54:22,046 - INFO - Next check scheduled for: 2026-05-01 12:54:22
+2026-05-01 12:54:22,051 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 12:54:22,051 - INFO - Next check scheduled for: 2026-05-01 13:54:22
+2026-05-01 13:54:22,056 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 13:54:22,056 - INFO - Next check scheduled for: 2026-05-01 14:54:22
+2026-05-01 14:54:22,061 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 14:54:22,062 - INFO - Next check scheduled for: 2026-05-01 15:54:22
+2026-05-01 15:54:22,067 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 15:54:22,067 - INFO - Next check scheduled for: 2026-05-01 16:54:22
+2026-05-01 16:54:22,072 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 16:54:22,072 - INFO - Next check scheduled for: 2026-05-01 17:54:22
+2026-05-01 17:54:22,077 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 17:54:22,077 - INFO - Next check scheduled for: 2026-05-01 18:54:22
+2026-05-01 18:54:22,082 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 18:54:22,082 - INFO - Next check scheduled for: 2026-05-01 19:54:22
+2026-05-01 19:54:22,087 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 19:54:22,088 - INFO - Next check scheduled for: 2026-05-01 20:54:22
+2026-05-01 20:54:22,093 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 20:54:22,093 - INFO - Next check scheduled for: 2026-05-01 21:54:22
+2026-05-01 21:54:22,098 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 21:54:22,098 - INFO - Next check scheduled for: 2026-05-01 22:54:22
+2026-05-01 22:54:22,103 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 22:54:22,103 - INFO - Next check scheduled for: 2026-05-01 23:54:22
+2026-05-01 23:54:22,108 - INFO - Token is 0.9 hours old (still valid)
+2026-05-01 23:54:22,108 - INFO - Next check scheduled for: 2026-05-02 00:54:22
+2026-05-02 00:54:22,113 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 00:54:22,113 - INFO - Next check scheduled for: 2026-05-02 01:54:22
+2026-05-02 01:54:22,118 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 01:54:22,118 - INFO - Next check scheduled for: 2026-05-02 02:54:22
+2026-05-02 02:54:22,123 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 02:54:22,123 - INFO - Next check scheduled for: 2026-05-02 03:54:22
+2026-05-02 03:54:22,128 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 03:54:22,128 - INFO - Next check scheduled for: 2026-05-02 04:54:22
+2026-05-02 04:54:22,133 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 04:54:22,134 - INFO - Next check scheduled for: 2026-05-02 05:54:22
+2026-05-02 05:54:22,138 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 05:54:22,139 - INFO - Next check scheduled for: 2026-05-02 06:54:22
+2026-05-02 06:54:22,144 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 06:54:22,144 - INFO - Next check scheduled for: 2026-05-02 07:54:22
+2026-05-02 07:54:22,149 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 07:54:22,149 - INFO - Next check scheduled for: 2026-05-02 08:54:22
+2026-05-02 08:54:22,154 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 08:54:22,154 - INFO - Next check scheduled for: 2026-05-02 09:54:22
+2026-05-02 09:54:22,159 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 09:54:22,159 - INFO - Next check scheduled for: 2026-05-02 10:54:22
+2026-05-02 10:54:22,164 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 10:54:22,164 - INFO - Next check scheduled for: 2026-05-02 11:54:22
+2026-05-02 11:54:22,169 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 11:54:22,169 - INFO - Next check scheduled for: 2026-05-02 12:54:22
+2026-05-02 12:54:22,174 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 12:54:22,175 - INFO - Next check scheduled for: 2026-05-02 13:54:22
+2026-05-02 13:54:22,180 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 13:54:22,180 - INFO - Next check scheduled for: 2026-05-02 14:54:22
+2026-05-02 14:54:22,185 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 14:54:22,185 - INFO - Next check scheduled for: 2026-05-02 15:54:22
+2026-05-02 15:54:22,190 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 15:54:22,190 - INFO - Next check scheduled for: 2026-05-02 16:54:22
+2026-05-02 16:54:22,195 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 16:54:22,195 - INFO - Next check scheduled for: 2026-05-02 17:54:22
+2026-05-02 17:54:22,200 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 17:54:22,200 - INFO - Next check scheduled for: 2026-05-02 18:54:22
+2026-05-02 18:54:22,205 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 18:54:22,205 - INFO - Next check scheduled for: 2026-05-02 19:54:22
+2026-05-02 19:54:22,211 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 19:54:22,211 - INFO - Next check scheduled for: 2026-05-02 20:54:22
+2026-05-02 20:54:22,216 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 20:54:22,216 - INFO - Next check scheduled for: 2026-05-02 21:54:22
+2026-05-02 21:54:22,221 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 21:54:22,221 - INFO - Next check scheduled for: 2026-05-02 22:54:22
+2026-05-02 22:54:22,226 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 22:54:22,226 - INFO - Next check scheduled for: 2026-05-02 23:54:22
+2026-05-02 23:54:22,231 - INFO - Token is 0.9 hours old (still valid)
+2026-05-02 23:54:22,231 - INFO - Next check scheduled for: 2026-05-03 00:54:22
+2026-05-03 00:54:22,236 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 00:54:22,236 - INFO - Next check scheduled for: 2026-05-03 01:54:22
+2026-05-03 01:54:22,241 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 01:54:22,241 - INFO - Next check scheduled for: 2026-05-03 02:54:22
+2026-05-03 02:54:22,246 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 02:54:22,246 - INFO - Next check scheduled for: 2026-05-03 03:54:22
+2026-05-03 03:54:22,251 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 03:54:22,252 - INFO - Next check scheduled for: 2026-05-03 04:54:22
+2026-05-03 04:54:22,257 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 04:54:22,257 - INFO - Next check scheduled for: 2026-05-03 05:54:22
+2026-05-03 05:54:22,262 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 05:54:22,262 - INFO - Next check scheduled for: 2026-05-03 06:54:22
+2026-05-03 06:54:22,267 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 06:54:22,267 - INFO - Next check scheduled for: 2026-05-03 07:54:22
+2026-05-03 07:54:22,272 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 07:54:22,272 - INFO - Next check scheduled for: 2026-05-03 08:54:22
+2026-05-03 08:54:22,277 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 08:54:22,277 - INFO - Next check scheduled for: 2026-05-03 09:54:22
+2026-05-03 09:54:22,283 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 09:54:22,283 - INFO - Next check scheduled for: 2026-05-03 10:54:22
+2026-05-03 10:54:22,288 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 10:54:22,288 - INFO - Next check scheduled for: 2026-05-03 11:54:22
+2026-05-03 11:54:22,293 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 11:54:22,293 - INFO - Next check scheduled for: 2026-05-03 12:54:22
+2026-05-03 12:54:22,298 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 12:54:22,298 - INFO - Next check scheduled for: 2026-05-03 13:54:22
+2026-05-03 13:54:22,303 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 13:54:22,303 - INFO - Next check scheduled for: 2026-05-03 14:54:22
+2026-05-03 14:54:22,308 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 14:54:22,309 - INFO - Next check scheduled for: 2026-05-03 15:54:22
+2026-05-03 15:54:22,314 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 15:54:22,314 - INFO - Next check scheduled for: 2026-05-03 16:54:22
+2026-05-03 16:54:22,319 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 16:54:22,319 - INFO - Next check scheduled for: 2026-05-03 17:54:22
+2026-05-03 17:54:22,324 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 17:54:22,324 - INFO - Next check scheduled for: 2026-05-03 18:54:22
+2026-05-03 18:54:22,329 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 18:54:22,329 - INFO - Next check scheduled for: 2026-05-03 19:54:22
+2026-05-03 19:54:22,334 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 19:54:22,335 - INFO - Next check scheduled for: 2026-05-03 20:54:22
+2026-05-03 20:54:22,340 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 20:54:22,340 - INFO - Next check scheduled for: 2026-05-03 21:54:22
+2026-05-03 21:54:22,345 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 21:54:22,345 - INFO - Next check scheduled for: 2026-05-03 22:54:22
+2026-05-03 22:54:22,350 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 22:54:22,350 - INFO - Next check scheduled for: 2026-05-03 23:54:22
+2026-05-03 23:54:22,355 - INFO - Token is 0.9 hours old (still valid)
+2026-05-03 23:54:22,356 - INFO - Next check scheduled for: 2026-05-04 00:54:22
+2026-05-04 00:54:22,361 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 00:54:22,361 - INFO - Next check scheduled for: 2026-05-04 01:54:22
+2026-05-04 01:54:22,366 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 01:54:22,366 - INFO - Next check scheduled for: 2026-05-04 02:54:22
+2026-05-04 02:54:22,372 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 02:54:22,372 - INFO - Next check scheduled for: 2026-05-04 03:54:22
+2026-05-04 03:54:22,378 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 03:54:22,378 - INFO - Next check scheduled for: 2026-05-04 04:54:22
+2026-05-04 04:54:22,383 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 04:54:22,383 - INFO - Next check scheduled for: 2026-05-04 05:54:22
+2026-05-04 05:54:22,388 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 05:54:22,388 - INFO - Next check scheduled for: 2026-05-04 06:54:22
+2026-05-04 06:54:22,394 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 06:54:22,394 - INFO - Next check scheduled for: 2026-05-04 07:54:22
+2026-05-04 07:54:22,399 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 07:54:22,399 - INFO - Next check scheduled for: 2026-05-04 08:54:22
+2026-05-04 08:54:22,404 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 08:54:22,404 - INFO - Next check scheduled for: 2026-05-04 09:54:22
+2026-05-04 09:54:22,409 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 09:54:22,409 - INFO - Next check scheduled for: 2026-05-04 10:54:22
+2026-05-04 10:54:22,415 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 10:54:22,415 - INFO - Next check scheduled for: 2026-05-04 11:54:22
+2026-05-04 11:54:22,420 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 11:54:22,420 - INFO - Next check scheduled for: 2026-05-04 12:54:22
+2026-05-04 12:54:22,426 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 12:54:22,427 - INFO - Next check scheduled for: 2026-05-04 13:54:22
+2026-05-04 13:54:22,432 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 13:54:22,432 - INFO - Next check scheduled for: 2026-05-04 14:54:22
+2026-05-04 14:54:22,437 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 14:54:22,437 - INFO - Next check scheduled for: 2026-05-04 15:54:22
+2026-05-04 15:54:22,443 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 15:54:22,443 - INFO - Next check scheduled for: 2026-05-04 16:54:22
+2026-05-04 16:54:22,449 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 16:54:22,449 - INFO - Next check scheduled for: 2026-05-04 17:54:22
+2026-05-04 17:54:22,455 - INFO - Token is 0.9 hours old (still valid)
+2026-05-04 17:54:22,455 - INFO - Next check scheduled for: 2026-05-04 18:54:22
+2026-05-04 18:54:22,461 - INFO - Token is 1.9 hours old (still valid)
+2026-05-04 18:54:22,461 - INFO - Next check scheduled for: 2026-05-04 19:54:22
+2026-05-04 19:54:22,467 - INFO - Token is 2.9 hours old (still valid)
+2026-05-04 19:54:22,467 - INFO - Next check scheduled for: 2026-05-04 20:54:22
+2026-05-04 20:54:22,472 - INFO - Token is 3.9 hours old (still valid)
+2026-05-04 20:54:22,472 - INFO - Next check scheduled for: 2026-05-04 21:54:22
+2026-05-04 21:54:22,477 - INFO - Token is 4.9 hours old (still valid)
+2026-05-04 21:54:22,478 - INFO - Next check scheduled for: 2026-05-04 22:54:22
+2026-05-04 22:54:22,483 - INFO - Token is 5.9 hours old (still valid)
+2026-05-04 22:54:22,483 - INFO - Next check scheduled for: 2026-05-04 23:54:22
+2026-05-04 23:54:22,488 - INFO - Token is 6.9 hours old (still valid)
+2026-05-04 23:54:22,488 - INFO - Next check scheduled for: 2026-05-05 00:54:22
+2026-05-05 00:54:22,494 - INFO - Token is 7.9 hours old (still valid)
+2026-05-05 00:54:22,494 - INFO - Next check scheduled for: 2026-05-05 01:54:22
+2026-05-05 01:54:22,499 - INFO - Token is 8.9 hours old (still valid)
+2026-05-05 01:54:22,499 - INFO - Next check scheduled for: 2026-05-05 02:54:22
+2026-05-05 02:54:22,504 - INFO - Token is 9.9 hours old (still valid)
+2026-05-05 02:54:22,504 - INFO - Next check scheduled for: 2026-05-05 03:54:22
+2026-05-05 03:54:22,509 - INFO - Token is 10.9 hours old (still valid)
+2026-05-05 03:54:22,510 - INFO - Next check scheduled for: 2026-05-05 04:54:22
+2026-05-05 04:54:22,515 - INFO - Token is 11.9 hours old (still valid)
+2026-05-05 04:54:22,515 - INFO - Next check scheduled for: 2026-05-05 05:54:22
+2026-05-05 05:54:22,520 - INFO - Token is 12.9 hours old (still valid)
+2026-05-05 05:54:22,520 - INFO - Next check scheduled for: 2026-05-05 06:54:22
+2026-05-05 06:54:22,525 - INFO - Token is 13.9 hours old (still valid)
+2026-05-05 06:54:22,525 - INFO - Next check scheduled for: 2026-05-05 07:54:22
+2026-05-05 07:54:22,531 - INFO - Token is 14.9 hours old (still valid)
+2026-05-05 07:54:22,531 - INFO - Next check scheduled for: 2026-05-05 08:54:22
+2026-05-05 08:54:22,536 - INFO - Token is 15.9 hours old (still valid)
+2026-05-05 08:54:22,536 - INFO - Next check scheduled for: 2026-05-05 09:54:22
+2026-05-05 09:54:22,541 - INFO - Token is 16.9 hours old (still valid)
+2026-05-05 09:54:22,541 - INFO - Next check scheduled for: 2026-05-05 10:54:22
+2026-05-05 10:54:22,548 - INFO - Token is 0.2 hours old (still valid)
+2026-05-05 10:54:22,549 - INFO - Next check scheduled for: 2026-05-05 11:54:22
+2026-05-05 11:54:22,560 - INFO - Token is 0.2 hours old (still valid)
+2026-05-05 11:54:22,560 - INFO - Next check scheduled for: 2026-05-05 12:54:22
+2026-05-05 12:54:22,565 - INFO - Token is 0.8 hours old (still valid)
+2026-05-05 12:54:22,565 - INFO - Next check scheduled for: 2026-05-05 13:54:22
+2026-05-05 13:54:22,571 - INFO - Token is 1.8 hours old (still valid)
+2026-05-05 13:54:22,571 - INFO - Next check scheduled for: 2026-05-05 14:54:22
+2026-05-05 14:54:22,580 - INFO - Token is 0.5 hours old (still valid)
+2026-05-05 14:54:22,580 - INFO - Next check scheduled for: 2026-05-05 15:54:22
+2026-05-05 15:54:22,588 - INFO - Token is 0.2 hours old (still valid)
+2026-05-05 15:54:22,588 - INFO - Next check scheduled for: 2026-05-05 16:54:22
+2026-05-05 16:54:22,595 - INFO - Token is 0.4 hours old (still valid)
+2026-05-05 16:54:22,595 - INFO - Next check scheduled for: 2026-05-05 17:54:22
+2026-05-05 17:54:22,601 - INFO - Token is 1.4 hours old (still valid)
+2026-05-05 17:54:22,601 - INFO - Next check scheduled for: 2026-05-05 18:54:22
+2026-05-05 18:54:22,606 - INFO - Token is 2.4 hours old (still valid)
+2026-05-05 18:54:22,606 - INFO - Next check scheduled for: 2026-05-05 19:54:22
+2026-05-05 19:54:22,612 - INFO - Token is 3.4 hours old (still valid)
+2026-05-05 19:54:22,612 - INFO - Next check scheduled for: 2026-05-05 20:54:22
+2026-05-05 20:54:22,617 - INFO - Token is 4.4 hours old (still valid)
+2026-05-05 20:54:22,617 - INFO - Next check scheduled for: 2026-05-05 21:54:22
+2026-05-05 21:54:22,623 - INFO - Token is 5.4 hours old (still valid)
+2026-05-05 21:54:22,623 - INFO - Next check scheduled for: 2026-05-05 22:54:22
+2026-05-05 22:54:22,628 - INFO - Token is 6.4 hours old (still valid)
+2026-05-05 22:54:22,628 - INFO - Next check scheduled for: 2026-05-05 23:54:22
+2026-05-05 23:54:22,634 - INFO - Token is 7.4 hours old (still valid)
+2026-05-05 23:54:22,634 - INFO - Next check scheduled for: 2026-05-06 00:54:22
+2026-05-06 00:54:22,639 - INFO - Token is 8.4 hours old (still valid)
+2026-05-06 00:54:22,639 - INFO - Next check scheduled for: 2026-05-06 01:54:22
+2026-05-06 01:54:22,644 - INFO - Token is 9.4 hours old (still valid)
+2026-05-06 01:54:22,644 - INFO - Next check scheduled for: 2026-05-06 02:54:22
+2026-05-06 02:54:22,650 - INFO - Token is 10.4 hours old (still valid)
+2026-05-06 02:54:22,650 - INFO - Next check scheduled for: 2026-05-06 03:54:22
+2026-05-06 03:54:22,655 - INFO - Token is 11.4 hours old (still valid)
+2026-05-06 03:54:22,655 - INFO - Next check scheduled for: 2026-05-06 04:54:22
+2026-05-06 04:54:22,660 - INFO - Token is 12.4 hours old (still valid)
+2026-05-06 04:54:22,660 - INFO - Next check scheduled for: 2026-05-06 05:54:22
+2026-05-06 05:54:22,666 - INFO - Token is 13.4 hours old (still valid)
+2026-05-06 05:54:22,666 - INFO - Next check scheduled for: 2026-05-06 06:54:22
+2026-05-06 06:54:22,671 - INFO - Token is 14.4 hours old (still valid)
+2026-05-06 06:54:22,671 - INFO - Next check scheduled for: 2026-05-06 07:54:22
+2026-05-06 07:54:22,677 - INFO - Token is 15.4 hours old (still valid)
+2026-05-06 07:54:22,677 - INFO - Next check scheduled for: 2026-05-06 08:54:22
+2026-05-06 08:54:22,682 - INFO - Token is 16.4 hours old (still valid)
+2026-05-06 08:54:22,682 - INFO - Next check scheduled for: 2026-05-06 09:54:22
+2026-05-06 09:54:22,687 - INFO - Token is 17.4 hours old (still valid)
+2026-05-06 09:54:22,687 - INFO - Next check scheduled for: 2026-05-06 10:54:22
+2026-05-06 10:54:22,693 - INFO - Token is 18.4 hours old (still valid)
+2026-05-06 10:54:22,693 - INFO - Next check scheduled for: 2026-05-06 11:54:22
+2026-05-06 11:54:22,698 - INFO - Token is 19.4 hours old (still valid)
+2026-05-06 11:54:22,698 - INFO - Next check scheduled for: 2026-05-06 12:54:22
+2026-05-06 12:54:22,704 - INFO - Token is 20.4 hours old (still valid)
+2026-05-06 12:54:22,704 - INFO - Next check scheduled for: 2026-05-06 13:54:22
+2026-05-06 13:54:22,709 - INFO - Token is 21.4 hours old (still valid)
+2026-05-06 13:54:22,709 - INFO - Next check scheduled for: 2026-05-06 14:54:22
+2026-05-06 14:54:22,714 - INFO - Token is 22.4 hours old (still valid)
+2026-05-06 14:54:22,715 - INFO - Next check scheduled for: 2026-05-06 15:54:22
+2026-05-06 15:54:22,720 - INFO - Token is 23.4 hours old (still valid)
+2026-05-06 15:54:22,720 - INFO - Next check scheduled for: 2026-05-06 16:54:22
+2026-05-06 16:54:22,725 - INFO - Refreshing Kibana authentication token...
+============================================================
+REFRESHING KIBANA AUTHENTICATION TOKEN
+============================================================
+[1/5] Navigating to login page: https://kibana001.sscp.mtr.com.hk/login.php
+[2/5] Waiting for page to render...
+[3/5] Filling login credentials...
+   ✓ Username entered: aliops1
+   ✓ Password entered: ******
+[4/5] Clicking login button...
+   ✓ Login button clicked
+[5/5] Waiting for login response...
+✓ Token refreshed and saved to: /root/agent/Kibana/kibana_auth_tokens.json
+✓ New token timestamp: 2026-05-06T16:55:16.526484
+2026-05-06 16:55:16,558 - INFO - Token refreshed successfully!
+2026-05-06 16:55:16,558 - INFO - Next check scheduled for: 2026-05-06 17:55:16
+2026-05-06 17:55:16,564 - INFO - Token is 1.0 hours old (still valid)
+2026-05-06 17:55:16,564 - INFO - Next check scheduled for: 2026-05-06 18:55:16
+2026-05-06 18:55:16,569 - INFO - Token is 2.0 hours old (still valid)
+2026-05-06 18:55:16,569 - INFO - Next check scheduled for: 2026-05-06 19:55:16
+2026-05-06 19:55:16,574 - INFO - Token is 3.0 hours old (still valid)
+2026-05-06 19:55:16,574 - INFO - Next check scheduled for: 2026-05-06 20:55:16
+2026-05-06 20:55:16,580 - INFO - Token is 4.0 hours old (still valid)
+2026-05-06 20:55:16,580 - INFO - Next check scheduled for: 2026-05-06 21:55:16
+2026-05-06 21:55:16,585 - INFO - Token is 5.0 hours old (still valid)
+2026-05-06 21:55:16,585 - INFO - Next check scheduled for: 2026-05-06 22:55:16
+2026-05-06 22:55:16,590 - INFO - Token is 6.0 hours old (still valid)
+2026-05-06 22:55:16,591 - INFO - Next check scheduled for: 2026-05-06 23:55:16
+2026-05-06 23:55:16,596 - INFO - Token is 7.0 hours old (still valid)
+2026-05-06 23:55:16,596 - INFO - Next check scheduled for: 2026-05-07 00:55:16
+2026-05-07 00:55:16,601 - INFO - Token is 8.0 hours old (still valid)
+2026-05-07 00:55:16,601 - INFO - Next check scheduled for: 2026-05-07 01:55:16
+2026-05-07 01:55:16,606 - INFO - Token is 9.0 hours old (still valid)
+2026-05-07 01:55:16,606 - INFO - Next check scheduled for: 2026-05-07 02:55:16
+2026-05-07 02:55:16,612 - INFO - Token is 10.0 hours old (still valid)
+2026-05-07 02:55:16,612 - INFO - Next check scheduled for: 2026-05-07 03:55:16
+2026-05-07 03:55:16,617 - INFO - Token is 11.0 hours old (still valid)
+2026-05-07 03:55:16,617 - INFO - Next check scheduled for: 2026-05-07 04:55:16
+2026-05-07 04:55:16,623 - INFO - Token is 12.0 hours old (still valid)
+2026-05-07 04:55:16,623 - INFO - Next check scheduled for: 2026-05-07 05:55:16
+2026-05-07 05:55:16,628 - INFO - Token is 13.0 hours old (still valid)
+2026-05-07 05:55:16,628 - INFO - Next check scheduled for: 2026-05-07 06:55:16
+2026-05-07 06:55:16,633 - INFO - Token is 14.0 hours old (still valid)
+2026-05-07 06:55:16,633 - INFO - Next check scheduled for: 2026-05-07 07:55:16
+2026-05-07 07:55:16,639 - INFO - Token is 15.0 hours old (still valid)
+2026-05-07 07:55:16,639 - INFO - Next check scheduled for: 2026-05-07 08:55:16
+2026-05-07 08:55:16,644 - INFO - Token is 16.0 hours old (still valid)
+2026-05-07 08:55:16,644 - INFO - Next check scheduled for: 2026-05-07 09:55:16
+2026-05-07 09:55:16,649 - INFO - Token is 17.0 hours old (still valid)
+2026-05-07 09:55:16,649 - INFO - Next check scheduled for: 2026-05-07 10:55:16
+2026-05-07 10:55:16,654 - INFO - Token is 18.0 hours old (still valid)
+2026-05-07 10:55:16,655 - INFO - Next check scheduled for: 2026-05-07 11:55:16
+2026-05-07 11:55:16,660 - INFO - Token is 19.0 hours old (still valid)
+2026-05-07 11:55:16,660 - INFO - Next check scheduled for: 2026-05-07 12:55:16
+2026-05-07 12:55:16,665 - INFO - Token is 20.0 hours old (still valid)
+2026-05-07 12:55:16,665 - INFO - Next check scheduled for: 2026-05-07 13:55:16
+2026-05-07 13:55:16,671 - INFO - Token is 21.0 hours old (still valid)
+2026-05-07 13:55:16,671 - INFO - Next check scheduled for: 2026-05-07 14:55:16
+2026-05-07 14:55:16,676 - INFO - Token is 22.0 hours old (still valid)
+2026-05-07 14:55:16,676 - INFO - Next check scheduled for: 2026-05-07 15:55:16
+2026-05-07 15:55:16,681 - INFO - Token is 23.0 hours old (still valid)
+2026-05-07 15:55:16,681 - INFO - Next check scheduled for: 2026-05-07 16:55:16
+2026-05-07 16:55:16,687 - INFO - Refreshing Kibana authentication token...
+============================================================
+REFRESHING KIBANA AUTHENTICATION TOKEN
+============================================================
+[1/5] Navigating to login page: https://kibana001.sscp.mtr.com.hk/login.php
+[2/5] Waiting for page to render...
+[3/5] Filling login credentials...
+   ✓ Username entered: aliops1
+   ✓ Password entered: ******
+[4/5] Clicking login button...
+   ✓ Login button clicked
+[5/5] Waiting for login response...
+✓ Token refreshed and saved to: /root/agent/Kibana/kibana_auth_tokens.json
+✓ New token timestamp: 2026-05-07T16:56:07.868534
+2026-05-07 16:56:07,905 - INFO - Token refreshed successfully!
+2026-05-07 16:56:07,905 - INFO - Next check scheduled for: 2026-05-07 17:56:07
+2026-05-07 17:56:07,910 - INFO - Token is 1.0 hours old (still valid)
+2026-05-07 17:56:07,910 - INFO - Next check scheduled for: 2026-05-07 18:56:07
+2026-05-07 18:56:07,915 - INFO - Token is 2.0 hours old (still valid)
+2026-05-07 18:56:07,915 - INFO - Next check scheduled for: 2026-05-07 19:56:07
+2026-05-07 19:56:07,921 - INFO - Token is 3.0 hours old (still valid)
+2026-05-07 19:56:07,921 - INFO - Next check scheduled for: 2026-05-07 20:56:07
+2026-05-07 20:56:07,926 - INFO - Token is 4.0 hours old (still valid)
+2026-05-07 20:56:07,926 - INFO - Next check scheduled for: 2026-05-07 21:56:07
+2026-05-07 21:56:07,931 - INFO - Token is 5.0 hours old (still valid)
+2026-05-07 21:56:07,931 - INFO - Next check scheduled for: 2026-05-07 22:56:07
+2026-05-07 22:56:07,937 - INFO - Token is 6.0 hours old (still valid)
+2026-05-07 22:56:07,937 - INFO - Next check scheduled for: 2026-05-07 23:56:07
+2026-05-07 23:56:07,942 - INFO - Token is 7.0 hours old (still valid)
+2026-05-07 23:56:07,942 - INFO - Next check scheduled for: 2026-05-08 00:56:07
+2026-05-08 00:56:07,947 - INFO - Token is 8.0 hours old (still valid)
+2026-05-08 00:56:07,948 - INFO - Next check scheduled for: 2026-05-08 01:56:07
+2026-05-08 01:56:07,953 - INFO - Token is 9.0 hours old (still valid)
+2026-05-08 01:56:07,953 - INFO - Next check scheduled for: 2026-05-08 02:56:07
+2026-05-08 02:56:07,958 - INFO - Token is 10.0 hours old (still valid)
+2026-05-08 02:56:07,958 - INFO - Next check scheduled for: 2026-05-08 03:56:07
+2026-05-08 03:56:07,963 - INFO - Token is 11.0 hours old (still valid)
+2026-05-08 03:56:07,963 - INFO - Next check scheduled for: 2026-05-08 04:56:07
+2026-05-08 04:56:07,969 - INFO - Token is 12.0 hours old (still valid)
+2026-05-08 04:56:07,969 - INFO - Next check scheduled for: 2026-05-08 05:56:07
+2026-05-08 05:56:07,974 - INFO - Token is 13.0 hours old (still valid)
+2026-05-08 05:56:07,974 - INFO - Next check scheduled for: 2026-05-08 06:56:07
+2026-05-08 06:56:07,979 - INFO - Token is 14.0 hours old (still valid)
+2026-05-08 06:56:07,979 - INFO - Next check scheduled for: 2026-05-08 07:56:07
+2026-05-08 07:56:07,984 - INFO - Token is 15.0 hours old (still valid)
+2026-05-08 07:56:07,985 - INFO - Next check scheduled for: 2026-05-08 08:56:07
+2026-05-08 08:56:07,990 - INFO - Token is 16.0 hours old (still valid)
+2026-05-08 08:56:07,990 - INFO - Next check scheduled for: 2026-05-08 09:56:07
+2026-05-08 09:56:07,995 - INFO - Token is 17.0 hours old (still valid)
+2026-05-08 09:56:07,995 - INFO - Next check scheduled for: 2026-05-08 10:56:07
+2026-05-08 10:56:08,000 - INFO - Token is 18.0 hours old (still valid)
+2026-05-08 10:56:08,001 - INFO - Next check scheduled for: 2026-05-08 11:56:08
+2026-05-08 11:56:08,007 - INFO - Token is 19.0 hours old (still valid)
+2026-05-08 11:56:08,007 - INFO - Next check scheduled for: 2026-05-08 12:56:08
+2026-05-08 12:56:08,013 - INFO - Token is 20.0 hours old (still valid)
+2026-05-08 12:56:08,013 - INFO - Next check scheduled for: 2026-05-08 13:56:08
+2026-05-08 13:56:08,018 - INFO - Token is 21.0 hours old (still valid)
+2026-05-08 13:56:08,018 - INFO - Next check scheduled for: 2026-05-08 14:56:08
+2026-05-08 14:56:08,024 - INFO - Token is 22.0 hours old (still valid)
+2026-05-08 14:56:08,024 - INFO - Next check scheduled for: 2026-05-08 15:56:08
+2026-05-08 15:56:08,030 - INFO - Token is 23.0 hours old (still valid)
+2026-05-08 15:56:08,031 - INFO - Next check scheduled for: 2026-05-08 16:56:08
+2026-05-08 16:56:08,036 - INFO - Refreshing Kibana authentication token...
+============================================================
+REFRESHING KIBANA AUTHENTICATION TOKEN
+============================================================
+[1/5] Navigating to login page: https://kibana001.sscp.mtr.com.hk/login.php
+[2/5] Waiting for page to render...
+[3/5] Filling login credentials...
+   ✓ Username entered: aliops1
+   ✓ Password entered: ******
+[4/5] Clicking login button...
+   ✓ Login button clicked
+[5/5] Waiting for login response...
+✓ Token refreshed and saved to: /root/agent/Kibana/kibana_auth_tokens.json
+✓ New token timestamp: 2026-05-08T16:57:01.093555
+2026-05-08 16:57:01,130 - INFO - Token refreshed successfully!
+2026-05-08 16:57:01,130 - INFO - Next check scheduled for: 2026-05-08 17:57:01
+2026-05-08 17:57:01,137 - INFO - Token is 1.0 hours old (still valid)
+2026-05-08 17:57:01,137 - INFO - Next check scheduled for: 2026-05-08 18:57:01
+2026-05-08 18:57:01,142 - INFO - Token is 2.0 hours old (still valid)
+2026-05-08 18:57:01,142 - INFO - Next check scheduled for: 2026-05-08 19:57:01
+2026-05-08 19:57:01,148 - INFO - Token is 3.0 hours old (still valid)
+2026-05-08 19:57:01,148 - INFO - Next check scheduled for: 2026-05-08 20:57:01
+2026-05-08 20:57:01,153 - INFO - Token is 4.0 hours old (still valid)
+2026-05-08 20:57:01,153 - INFO - Next check scheduled for: 2026-05-08 21:57:01
+2026-05-08 21:57:01,158 - INFO - Token is 5.0 hours old (still valid)
+2026-05-08 21:57:01,158 - INFO - Next check scheduled for: 2026-05-08 22:57:01
+2026-05-08 22:57:01,164 - INFO - Token is 6.0 hours old (still valid)
+2026-05-08 22:57:01,164 - INFO - Next check scheduled for: 2026-05-08 23:57:01
+2026-05-08 23:57:01,169 - INFO - Token is 7.0 hours old (still valid)
+2026-05-08 23:57:01,169 - INFO - Next check scheduled for: 2026-05-09 00:57:01
+2026-05-09 00:57:01,174 - INFO - Token is 8.0 hours old (still valid)
+2026-05-09 00:57:01,175 - INFO - Next check scheduled for: 2026-05-09 01:57:01
+2026-05-09 01:57:01,180 - INFO - Token is 9.0 hours old (still valid)
+2026-05-09 01:57:01,180 - INFO - Next check scheduled for: 2026-05-09 02:57:01
+2026-05-09 02:57:01,185 - INFO - Token is 10.0 hours old (still valid)
+2026-05-09 02:57:01,185 - INFO - Next check scheduled for: 2026-05-09 03:57:01
+2026-05-09 03:57:01,190 - INFO - Token is 11.0 hours old (still valid)
+2026-05-09 03:57:01,190 - INFO - Next check scheduled for: 2026-05-09 04:57:01
+2026-05-09 04:57:01,196 - INFO - Token is 12.0 hours old (still valid)
+2026-05-09 04:57:01,196 - INFO - Next check scheduled for: 2026-05-09 05:57:01
+2026-05-09 05:57:01,201 - INFO - Token is 13.0 hours old (still valid)
+2026-05-09 05:57:01,201 - INFO - Next check scheduled for: 2026-05-09 06:57:01
+2026-05-09 06:57:01,206 - INFO - Token is 14.0 hours old (still valid)
+2026-05-09 06:57:01,206 - INFO - Next check scheduled for: 2026-05-09 07:57:01
+2026-05-09 07:57:01,211 - INFO - Token is 15.0 hours old (still valid)
+2026-05-09 07:57:01,212 - INFO - Next check scheduled for: 2026-05-09 08:57:01
+2026-05-09 08:57:01,217 - INFO - Token is 16.0 hours old (still valid)
+2026-05-09 08:57:01,217 - INFO - Next check scheduled for: 2026-05-09 09:57:01
+2026-05-09 09:57:01,222 - INFO - Token is 17.0 hours old (still valid)
+2026-05-09 09:57:01,222 - INFO - Next check scheduled for: 2026-05-09 10:57:01
+2026-05-09 10:57:01,227 - INFO - Token is 18.0 hours old (still valid)
+2026-05-09 10:57:01,228 - INFO - Next check scheduled for: 2026-05-09 11:57:01
+2026-05-09 11:57:01,233 - INFO - Token is 19.0 hours old (still valid)
+2026-05-09 11:57:01,233 - INFO - Next check scheduled for: 2026-05-09 12:57:01
+2026-05-09 12:57:01,238 - INFO - Token is 20.0 hours old (still valid)
+2026-05-09 12:57:01,238 - INFO - Next check scheduled for: 2026-05-09 13:57:01
+2026-05-09 13:57:01,244 - INFO - Token is 21.0 hours old (still valid)
+2026-05-09 13:57:01,244 - INFO - Next check scheduled for: 2026-05-09 14:57:01
+2026-05-09 14:57:01,250 - INFO - Token is 22.0 hours old (still valid)
+2026-05-09 14:57:01,250 - INFO - Next check scheduled for: 2026-05-09 15:57:01
+2026-05-09 15:57:01,255 - INFO - Token is 23.0 hours old (still valid)
+2026-05-09 15:57:01,255 - INFO - Next check scheduled for: 2026-05-09 16:57:01
+2026-05-09 16:57:01,261 - INFO - Refreshing Kibana authentication token...
+============================================================
+REFRESHING KIBANA AUTHENTICATION TOKEN
+============================================================
+[1/5] Navigating to login page: https://kibana001.sscp.mtr.com.hk/login.php
+[2/5] Waiting for page to render...
+[3/5] Filling login credentials...
+   ✓ Username entered: aliops1
+   ✓ Password entered: ******
+[4/5] Clicking login button...
+   ✓ Login button clicked
+[5/5] Waiting for login response...
+✓ Token refreshed and saved to: /root/agent/Kibana/kibana_auth_tokens.json
+✓ New token timestamp: 2026-05-09T16:57:51.890963
+2026-05-09 16:57:51,939 - INFO - Token refreshed successfully!
+2026-05-09 16:57:51,939 - INFO - Next check scheduled for: 2026-05-09 17:57:51
+2026-05-09 17:57:51,945 - INFO - Token is 1.0 hours old (still valid)
+2026-05-09 17:57:51,945 - INFO - Next check scheduled for: 2026-05-09 18:57:51
+2026-05-09 18:57:51,950 - INFO - Token is 2.0 hours old (still valid)
+2026-05-09 18:57:51,950 - INFO - Next check scheduled for: 2026-05-09 19:57:51
+2026-05-09 19:57:51,956 - INFO - Token is 3.0 hours old (still valid)
+2026-05-09 19:57:51,956 - INFO - Next check scheduled for: 2026-05-09 20:57:51
+2026-05-09 20:57:51,961 - INFO - Token is 4.0 hours old (still valid)
+2026-05-09 20:57:51,961 - INFO - Next check scheduled for: 2026-05-09 21:57:51
+2026-05-09 21:57:51,967 - INFO - Token is 5.0 hours old (still valid)
+2026-05-09 21:57:51,967 - INFO - Next check scheduled for: 2026-05-09 22:57:51
+2026-05-09 22:57:51,972 - INFO - Token is 6.0 hours old (still valid)
+2026-05-09 22:57:51,972 - INFO - Next check scheduled for: 2026-05-09 23:57:51
+2026-05-09 23:57:51,977 - INFO - Token is 7.0 hours old (still valid)
+2026-05-09 23:57:51,978 - INFO - Next check scheduled for: 2026-05-10 00:57:51
+2026-05-10 00:57:51,983 - INFO - Token is 8.0 hours old (still valid)
+2026-05-10 00:57:51,983 - INFO - Next check scheduled for: 2026-05-10 01:57:51
+2026-05-10 01:57:51,989 - INFO - Token is 9.0 hours old (still valid)
+2026-05-10 01:57:51,989 - INFO - Next check scheduled for: 2026-05-10 02:57:51
+2026-05-10 02:57:51,995 - INFO - Token is 10.0 hours old (still valid)
+2026-05-10 02:57:51,995 - INFO - Next check scheduled for: 2026-05-10 03:57:51
+2026-05-10 03:57:52,000 - INFO - Token is 11.0 hours old (still valid)
+2026-05-10 03:57:52,000 - INFO - Next check scheduled for: 2026-05-10 04:57:52
+2026-05-10 04:57:52,006 - INFO - Token is 12.0 hours old (still valid)
+2026-05-10 04:57:52,006 - INFO - Next check scheduled for: 2026-05-10 05:57:52
+2026-05-10 05:57:52,011 - INFO - Token is 13.0 hours old (still valid)
+2026-05-10 05:57:52,012 - INFO - Next check scheduled for: 2026-05-10 06:57:52
+2026-05-10 06:57:52,017 - INFO - Token is 14.0 hours old (still valid)
+2026-05-10 06:57:52,017 - INFO - Next check scheduled for: 2026-05-10 07:57:52
+2026-05-10 07:57:52,023 - INFO - Token is 15.0 hours old (still valid)
+2026-05-10 07:57:52,023 - INFO - Next check scheduled for: 2026-05-10 08:57:52
+2026-05-10 08:57:52,028 - INFO - Token is 16.0 hours old (still valid)
+2026-05-10 08:57:52,028 - INFO - Next check scheduled for: 2026-05-10 09:57:52
+2026-05-10 09:57:52,034 - INFO - Token is 17.0 hours old (still valid)
+2026-05-10 09:57:52,034 - INFO - Next check scheduled for: 2026-05-10 10:57:52
+2026-05-10 10:57:52,039 - INFO - Token is 18.0 hours old (still valid)
+2026-05-10 10:57:52,039 - INFO - Next check scheduled for: 2026-05-10 11:57:52
+2026-05-10 11:57:52,045 - INFO - Token is 19.0 hours old (still valid)
+2026-05-10 11:57:52,045 - INFO - Next check scheduled for: 2026-05-10 12:57:52
+2026-05-10 12:57:52,050 - INFO - Token is 20.0 hours old (still valid)
+2026-05-10 12:57:52,050 - INFO - Next check scheduled for: 2026-05-10 13:57:52
+2026-05-10 13:57:52,056 - INFO - Token is 21.0 hours old (still valid)
+2026-05-10 13:57:52,056 - INFO - Next check scheduled for: 2026-05-10 14:57:52
+2026-05-10 14:57:52,061 - INFO - Token is 22.0 hours old (still valid)
+2026-05-10 14:57:52,061 - INFO - Next check scheduled for: 2026-05-10 15:57:52
+2026-05-10 15:57:52,066 - INFO - Token is 23.0 hours old (still valid)
+2026-05-10 15:57:52,066 - INFO - Next check scheduled for: 2026-05-10 16:57:52
+2026-05-10 16:57:52,071 - INFO - Refreshing Kibana authentication token...
+============================================================
+REFRESHING KIBANA AUTHENTICATION TOKEN
+============================================================
+[1/5] Navigating to login page: https://kibana001.sscp.mtr.com.hk/login.php
+[2/5] Waiting for page to render...
+[3/5] Filling login credentials...
+   ✓ Username entered: aliops1
+   ✓ Password entered: ******
+[4/5] Clicking login button...
+   ✓ Login button clicked
+[5/5] Waiting for login response...
+✓ Token refreshed and saved to: /root/agent/Kibana/kibana_auth_tokens.json
+✓ New token timestamp: 2026-05-10T16:58:45.044407
+2026-05-10 16:58:45,081 - INFO - Token refreshed successfully!
+2026-05-10 16:58:45,081 - INFO - Next check scheduled for: 2026-05-10 17:58:45
+2026-05-10 17:58:45,087 - INFO - Token is 1.0 hours old (still valid)
+2026-05-10 17:58:45,087 - INFO - Next check scheduled for: 2026-05-10 18:58:45
+2026-05-10 18:58:45,092 - INFO - Token is 2.0 hours old (still valid)
+2026-05-10 18:58:45,092 - INFO - Next check scheduled for: 2026-05-10 19:58:45
+2026-05-10 19:58:45,097 - INFO - Token is 3.0 hours old (still valid)
+2026-05-10 19:58:45,098 - INFO - Next check scheduled for: 2026-05-10 20:58:45
+2026-05-10 20:58:45,103 - INFO - Token is 4.0 hours old (still valid)
+2026-05-10 20:58:45,103 - INFO - Next check scheduled for: 2026-05-10 21:58:45
+2026-05-10 21:58:45,108 - INFO - Token is 5.0 hours old (still valid)
+2026-05-10 21:58:45,108 - INFO - Next check scheduled for: 2026-05-10 22:58:45
+2026-05-10 22:58:45,113 - INFO - Token is 6.0 hours old (still valid)
+2026-05-10 22:58:45,113 - INFO - Next check scheduled for: 2026-05-10 23:58:45
+2026-05-10 23:58:45,118 - INFO - Token is 7.0 hours old (still valid)
+2026-05-10 23:58:45,119 - INFO - Next check scheduled for: 2026-05-11 00:58:45
+2026-05-11 00:58:45,124 - INFO - Token is 8.0 hours old (still valid)
+2026-05-11 00:58:45,124 - INFO - Next check scheduled for: 2026-05-11 01:58:45
+2026-05-11 01:58:45,129 - INFO - Token is 9.0 hours old (still valid)
+2026-05-11 01:58:45,129 - INFO - Next check scheduled for: 2026-05-11 02:58:45
+2026-05-11 02:58:45,135 - INFO - Token is 10.0 hours old (still valid)
+2026-05-11 02:58:45,135 - INFO - Next check scheduled for: 2026-05-11 03:58:45
+2026-05-11 03:58:45,140 - INFO - Token is 11.0 hours old (still valid)
+2026-05-11 03:58:45,140 - INFO - Next check scheduled for: 2026-05-11 04:58:45
+2026-05-11 04:58:45,145 - INFO - Token is 12.0 hours old (still valid)
+2026-05-11 04:58:45,145 - INFO - Next check scheduled for: 2026-05-11 05:58:45
+2026-05-11 05:58:45,151 - INFO - Token is 13.0 hours old (still valid)
+2026-05-11 05:58:45,151 - INFO - Next check scheduled for: 2026-05-11 06:58:45
+2026-05-11 06:58:45,156 - INFO - Token is 14.0 hours old (still valid)
+2026-05-11 06:58:45,156 - INFO - Next check scheduled for: 2026-05-11 07:58:45
+2026-05-11 07:58:45,161 - INFO - Token is 15.0 hours old (still valid)
+2026-05-11 07:58:45,161 - INFO - Next check scheduled for: 2026-05-11 08:58:45
+2026-05-11 08:58:45,166 - INFO - Token is 16.0 hours old (still valid)
+2026-05-11 08:58:45,167 - INFO - Next check scheduled for: 2026-05-11 09:58:45
+2026-05-11 09:58:45,172 - INFO - Token is 17.0 hours old (still valid)
+2026-05-11 09:58:45,172 - INFO - Next check scheduled for: 2026-05-11 10:58:45
+2026-05-11 10:58:45,177 - INFO - Token is 18.0 hours old (still valid)
+2026-05-11 10:58:45,177 - INFO - Next check scheduled for: 2026-05-11 11:58:45
+2026-05-11 11:58:45,184 - INFO - Token is 19.0 hours old (still valid)
+2026-05-11 11:58:45,184 - INFO - Next check scheduled for: 2026-05-11 12:58:45
+2026-05-11 12:58:45,189 - INFO - Token is 20.0 hours old (still valid)
+2026-05-11 12:58:45,189 - INFO - Next check scheduled for: 2026-05-11 13:58:45
+2026-05-11 13:58:45,194 - INFO - Token is 21.0 hours old (still valid)
+2026-05-11 13:58:45,195 - INFO - Next check scheduled for: 2026-05-11 14:58:45
+2026-05-11 14:58:45,200 - INFO - Token is 22.0 hours old (still valid)
+2026-05-11 14:58:45,200 - INFO - Next check scheduled for: 2026-05-11 15:58:45
+2026-05-11 15:58:45,206 - INFO - Token is 23.0 hours old (still valid)
+2026-05-11 15:58:45,206 - INFO - Next check scheduled for: 2026-05-11 16:58:45
+2026-05-11 16:58:45,214 - INFO - Refreshing Kibana authentication token...
+============================================================
+REFRESHING KIBANA AUTHENTICATION TOKEN
+============================================================
+[1/5] Navigating to login page: https://kibana001.sscp.mtr.com.hk/login.php
+[2/5] Waiting for page to render...
+[3/5] Filling login credentials...
+   ✓ Username entered: aliops1
+   ✓ Password entered: ******
+[4/5] Clicking login button...
+   ✓ Login button clicked
+[5/5] Waiting for login response...
+✓ Token refreshed and saved to: /root/agent/Kibana/kibana_auth_tokens.json
+✓ New token timestamp: 2026-05-11T16:59:36.433588
+2026-05-11 16:59:36,493 - INFO - Token refreshed successfully!
+2026-05-11 16:59:36,494 - INFO - Next check scheduled for: 2026-05-11 17:59:36
+2026-05-11 17:59:36,499 - INFO - Token is 0.7 hours old (still valid)
+2026-05-11 17:59:36,499 - INFO - Next check scheduled for: 2026-05-11 18:59:36
+2026-05-11 18:59:36,504 - INFO - Token is 1.7 hours old (still valid)
+2026-05-11 18:59:36,505 - INFO - Next check scheduled for: 2026-05-11 19:59:36
+2026-05-11 19:59:36,510 - INFO - Token is 2.7 hours old (still valid)
+2026-05-11 19:59:36,510 - INFO - Next check scheduled for: 2026-05-11 20:59:36
+2026-05-11 20:59:36,516 - INFO - Token is 3.7 hours old (still valid)
+2026-05-11 20:59:36,516 - INFO - Next check scheduled for: 2026-05-11 21:59:36
+2026-05-11 21:59:36,521 - INFO - Token is 4.7 hours old (still valid)
+2026-05-11 21:59:36,521 - INFO - Next check scheduled for: 2026-05-11 22:59:36
+2026-05-11 22:59:36,527 - INFO - Token is 5.7 hours old (still valid)
+2026-05-11 22:59:36,527 - INFO - Next check scheduled for: 2026-05-11 23:59:36
+2026-05-11 23:59:36,532 - INFO - Token is 6.7 hours old (still valid)
+2026-05-11 23:59:36,532 - INFO - Next check scheduled for: 2026-05-12 00:59:36
+2026-05-12 00:59:36,538 - INFO - Token is 7.7 hours old (still valid)
+2026-05-12 00:59:36,538 - INFO - Next check scheduled for: 2026-05-12 01:59:36
+2026-05-12 01:59:36,543 - INFO - Token is 8.7 hours old (still valid)
+2026-05-12 01:59:36,543 - INFO - Next check scheduled for: 2026-05-12 02:59:36
+2026-05-12 02:59:36,549 - INFO - Token is 9.7 hours old (still valid)
+2026-05-12 02:59:36,549 - INFO - Next check scheduled for: 2026-05-12 03:59:36
+2026-05-12 03:59:36,554 - INFO - Token is 10.7 hours old (still valid)
+2026-05-12 03:59:36,554 - INFO - Next check scheduled for: 2026-05-12 04:59:36
+2026-05-12 04:59:36,560 - INFO - Token is 11.7 hours old (still valid)
+2026-05-12 04:59:36,560 - INFO - Next check scheduled for: 2026-05-12 05:59:36
+2026-05-12 05:59:36,565 - INFO - Token is 12.7 hours old (still valid)
+2026-05-12 05:59:36,565 - INFO - Next check scheduled for: 2026-05-12 06:59:36
+2026-05-12 06:59:36,571 - INFO - Token is 13.7 hours old (still valid)
+2026-05-12 06:59:36,571 - INFO - Next check scheduled for: 2026-05-12 07:59:36
+2026-05-12 07:59:36,576 - INFO - Token is 14.7 hours old (still valid)
+2026-05-12 07:59:36,576 - INFO - Next check scheduled for: 2026-05-12 08:59:36
+2026-05-12 08:59:36,581 - INFO - Token is 15.7 hours old (still valid)
+2026-05-12 08:59:36,581 - INFO - Next check scheduled for: 2026-05-12 09:59:36
+2026-05-12 09:59:36,587 - INFO - Token is 16.7 hours old (still valid)
+2026-05-12 09:59:36,587 - INFO - Next check scheduled for: 2026-05-12 10:59:36
+2026-05-12 10:15:14,806 - INFO - Received signal 15, shutting down gracefully...
+2026-05-12 10:15:36,588 - INFO - Continuous token refresh service stopped.
