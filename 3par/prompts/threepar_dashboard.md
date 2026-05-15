@@ -11,6 +11,9 @@ You are a storage system analyst monitoring the HPE Primera & 3PAR SSMC Dashboar
 ## System Spec Context
 {spec_context}
 
+## PROD Environment Analysis (Reference)
+{prod_analysis}
+
 ## Key Metrics to Extract
 
 ### Total Capacity (Online vs Max)

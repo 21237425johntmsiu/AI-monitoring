@@ -1,4 +1,8 @@
-"""Prompt Manager Module for 3PAR AI Analysis."""
+"""Prompt Manager Module for 3PAR AI Analysis.
+
+PROD is the primary environment — its prompts and analysis results
+serve as the base reference for DR and UAT comparison.
+"""
 
 import datetime
 import json
@@ -15,6 +19,10 @@ class PromptManager:
         self.prompts_dir = Path(prompts_dir)
         if not self.prompts_dir.exists():
             self.prompts_dir.mkdir(parents=True, exist_ok=True)
+
+        # Cross-environment analysis history — PROD results stored here
+        # so DR and UAT can reference them as comparison context.
+        self.analysis_history = {}  # {"PROD": {"dashboard": {...}, "alerts": {...}}}
 
     def load_prompt(self, prompt_name):
         """Load a prompt from a markdown file."""
@@ -38,6 +46,67 @@ class PromptManager:
 
         return prompt
 
+    def store_analysis(self, system_key, analysis_type, result):
+        """Store AI analysis result for a system in the history.
+
+        Args:
+            system_key: 'PROD', 'DR', or 'UAT'
+            analysis_type: 'dashboard' or 'alerts'
+            result: AI analysis dict (the JSON parsed from model output)
+        """
+        if system_key not in self.analysis_history:
+            self.analysis_history[system_key] = {}
+        self.analysis_history[system_key][analysis_type] = result
+
+    def get_prod_analysis_context(self):
+        """Build PROD analysis summary as context for DR/UAT prompts.
+
+        Returns a formatted string with PROD's dashboard and alerts findings,
+        or empty string if PROD hasn't been analyzed yet.
+        """
+        prod = self.analysis_history.get("PROD", {})
+        if not prod:
+            return "  (No PROD analysis available yet)"
+
+        lines = []
+        dash = prod.get("dashboard", {})
+        alerts = prod.get("alerts", {})
+
+        if dash and "error" not in dash:
+            lines.append("  [Dashboard]")
+            lines.append(f"    Severity: {dash.get('severity', 'N/A')}")
+            if dash.get("notes"):
+                lines.append(f"    Summary: {dash['notes']}")
+            if dash.get("abnormalities"):
+                lines.append(f"    Issues: {'; '.join(dash['abnormalities'])}")
+            # Key capacity metrics
+            for k in ["total_usage_pct", "ssd_usage_pct", "fc_usage_pct"]:
+                if k in dash and dash[k]:
+                    label = k.replace("_usage_pct", "").upper()
+                    lines.append(f"    {label} usage: {dash[k]}%")
+            if dash.get("unprotected_volumes"):
+                lines.append(f"    Unprotected volumes: {dash['unprotected_volumes']}")
+            if dash.get("rmc_configured") is not None:
+                lines.append(f"    RMC configured: {'Yes' if dash['rmc_configured'] else 'No'}")
+            if dash.get("compaction_ratio"):
+                lines.append(f"    Compaction ratio: {dash['compaction_ratio']}")
+
+        if alerts and "error" not in alerts:
+            lines.append("  [Alerts]")
+            lines.append(f"    Severity: {alerts.get('severity', 'N/A')}")
+            if alerts.get("notes"):
+                lines.append(f"    Summary: {alerts['notes']}")
+            if alerts.get("total_alerts"):
+                lines.append(f"    Total alerts (7-day): {alerts['total_alerts']}")
+            if alerts.get("abnormalities"):
+                lines.append(f"    Issues: {'; '.join(alerts['abnormalities'])}")
+
+        return "\n".join(lines) if lines else "  (No PROD analysis available)"
+
+    def clear_history(self):
+        """Clear all stored analysis history."""
+        self.analysis_history = {}
+
 
 # Global instance
 prompt_manager = PromptManager()
@@ -55,6 +124,7 @@ def get_dashboard_analysis_prompt():
         host=cfg.get("host", ""),
         model=cfg.get("model", ""),
         spec_context=spec_context,
+        prod_analysis="",  # PROD doesn't need its own analysis as context
     )
 
 
@@ -72,6 +142,7 @@ def get_alerts_analysis_prompt():
         model=cfg.get("model", ""),
         spec_context=spec_context,
         current_date=current_date,
+        prod_analysis="",  # PROD doesn't need its own analysis as context
     )
 
 

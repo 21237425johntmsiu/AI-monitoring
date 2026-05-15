@@ -238,6 +238,9 @@ async def capture_all_for_system(system_key, spec_data=None):
     if dash_path:
         print(f"  [{system_key}] AI analyzing dashboard...")
         ai_dash = await asyncio.to_thread(analyze_dashboard, dash_path, system_key, spec_data)
+        # Store PROD results in prompt_manager history for DR/UAT reference
+        if system_key == "PROD" and "error" not in ai_dash:
+            prompt_manager.store_analysis(system_key, "dashboard", ai_dash)
     else:
         ai_dash = {"error": "No screenshot"}
 
@@ -245,6 +248,9 @@ async def capture_all_for_system(system_key, spec_data=None):
     if alerts_path:
         print(f"  [{system_key}] AI analyzing alerts...")
         ai_alerts = await asyncio.to_thread(analyze_alerts, alerts_path, system_key, spec_data)
+        # Store PROD results in prompt_manager history for DR/UAT reference
+        if system_key == "PROD" and "error" not in ai_alerts:
+            prompt_manager.store_analysis(system_key, "alerts", ai_alerts)
     else:
         ai_alerts = {"error": "No screenshot"}
 
@@ -415,6 +421,10 @@ def analyze_dashboard(screenshot_path, system_key, spec_data):
     """Analyze dashboard screenshot using prompt from prompts/ dir."""
     spec_context = _build_system_spec_context(system_key, spec_data)
     cfg = SYSTEMS.get(system_key, {})
+    # For DR/UAT, include PROD analysis as comparison context
+    prod_analysis = ""
+    if system_key != "PROD":
+        prod_analysis = prompt_manager.get_prod_analysis_context()
     prompt = prompt_manager.format_prompt(
         "threepar_dashboard",
         system_key=system_key,
@@ -422,6 +432,7 @@ def analyze_dashboard(screenshot_path, system_key, spec_data):
         host=cfg.get("host", "?"),
         model=cfg.get("model", "?"),
         spec_context=spec_context,
+        prod_analysis=prod_analysis,
     )
     image_b64 = _encode_image(screenshot_path)
     messages = [{"role": "user", "content": [
@@ -436,6 +447,10 @@ def analyze_alerts(screenshot_path, system_key, spec_data):
     spec_context = _build_system_spec_context(system_key, spec_data)
     cfg = SYSTEMS.get(system_key, {})
     current_date = datetime.datetime.now().strftime("%Y-%m-%d (%A)")
+    # For DR/UAT, include PROD analysis as comparison context
+    prod_analysis = ""
+    if system_key != "PROD":
+        prod_analysis = prompt_manager.get_prod_analysis_context()
     prompt = prompt_manager.format_prompt(
         "threepar_alerts",
         system_key=system_key,
@@ -444,6 +459,7 @@ def analyze_alerts(screenshot_path, system_key, spec_data):
         model=cfg.get("model", "?"),
         spec_context=spec_context,
         current_date=current_date,
+        prod_analysis=prod_analysis,
     )
     image_b64 = _encode_image(screenshot_path)
     messages = [{"role": "user", "content": [
