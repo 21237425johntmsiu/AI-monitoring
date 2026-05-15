@@ -1,0 +1,27 @@
+============================================================
+Prometheus K8s Monitor
+Time: 2026-05-14 15:22:06
+Severity: CRITICAL
+Risk Level: CRITICAL
+Source: ai
+============================================================
+
+AI Summary:
+集群核心网络组件 DaemonSet 部署延迟导致关键 Pod 未就绪，同时 Aqua 安全容器面临严重 CPU 限流风险。系统检测到 4 个监控目标离线，指示潜在的基础设施节点故障。
+
+
+Root Cause:
+kube-proxy 和 flannel 的调度问题导致网络不稳定，Aqua 资源配置不足引发性能瓶颈，以及部分节点 kubelet 服务无响应。
+
+
+Recommendations:
+  1. 检查 kube-system 下异常 DaemonSet 的 NodeSelector 及资源配额
+  2. 增加 aqua 命名空间内 CPU 请求量以缓解限流
+  3. 验证离线 IP 的节点健康状态并重置 kubelet 服务
+
+
+Targets: 4 offline out of 132
+  OFFLINE: kubernetes-pod @ 10.174.3.237:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.6.179:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.8.162:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.7.228:8181 — server returned HTTP status 404 Not Found

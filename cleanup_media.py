@@ -13,6 +13,7 @@ MEDIA_DIRS = [
     BASE / "Zabbix" / "media",
     BASE / "prometheus" / "reports",
     BASE / "Kibana" / "media",
+    BASE / "Grafana" / "media",
 ]
 
 LOG_DIRS = [
@@ -20,6 +21,13 @@ LOG_DIRS = [
     BASE / "prometheus" / "logs",
     BASE / "3par" / "logs",
     BASE / "Kibana" / "logs",
+    BASE / "Grafana" / "logs",
+]
+
+# Sub-directories under log dirs that also need cleanup (mirrors prompts/ structure)
+LOG_SUBDIRS = [
+    "dashboard",
+    "alerts",
 ]
 
 RETENTION_DAYS = 7
@@ -83,6 +91,20 @@ def main():
         print(f"  → {deleted} files deleted, {freed // 1024} KB freed")
         total_deleted += deleted
         total_freed += freed
+
+        # Clean prompt/response sub-directories (mirrors prompts/ structure)
+        for subdir_name in LOG_SUBDIRS:
+            subdir = log_dir / subdir_name
+            if not subdir.is_dir():
+                continue
+            print(f"\nCleaning {subdir} (prompt/response files older than {RETENTION_DAYS} days)...")
+            deleted_s, freed_s = clean_dir(subdir, "*_prompt.txt")
+            deleted_r, freed_r = clean_dir(subdir, "*_response.json")
+            deleted = deleted_s + deleted_r
+            freed = freed_s + freed_r
+            print(f"  → {deleted} files deleted, {freed // 1024} KB freed")
+            total_deleted += deleted
+            total_freed += freed
 
     print(f"\nTotal: {total_deleted} files deleted, {total_freed // 1024 // 1024} MB freed")
 

@@ -1,0 +1,16 @@
+[Unit]
+Description=Zabbix Auth Refresh Service
+After=network.target
+Wants=network.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/root/agent/Zabbix
+ExecStart=/usr/bin/python3 /root/agent/Zabbix/auth_refresh_service.py
+StandardOutput=journal
+StandardError=journal
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

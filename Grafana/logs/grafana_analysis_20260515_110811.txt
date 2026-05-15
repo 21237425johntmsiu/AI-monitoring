@@ -1,0 +1,214 @@
+============================================================
+Grafana Computer Resources Monitor
+Time: 2026-05-15 11:08:11
+Severity: SYSTEM_ERROR
+============================================================
+
+Panel Capture Results:
+  [OK] CPU Usage — CPU Usage
+      Screenshot: grafana_CPU_Usage_20260515_110456.png (104 KB)
+  [OK] Memory Usage — Memory Usage (w/o cache)
+      Screenshot: grafana_Memory_Usage_w_o_cache_20260515_110456.png (56 KB)
+  [OK] Receive Bandwidth & Transmit Bandwidth — Receive Bandwidth
+      Screenshot: grafana_Receive_Bandwidth_20260515_110456.png (85 KB)
+  [OK] Receive Bandwidth & Transmit Bandwidth — Transmit Bandwidth
+      Screenshot: grafana_Transmit_Bandwidth_20260515_110456.png (94 KB)
+      AI Error: AI analysis timed out after 30s
+  [OK] Rate of Received Packets Dropped & Rate of Transmitted Packets Dropped — Rate of Received Packets Dropped
+      Screenshot: grafana_Rate_of_Received_Packets_Dropped_20260515_110456.png (38 KB)
+  [OK] Rate of Received Packets Dropped & Rate of Transmitted Packets Dropped — Rate of Transmitted Packets Dropped
+      Screenshot: grafana_Rate_of_Transmitted_Packets_Dropped_20260515_110456.png (35 KB)
+
+============================================================
+AI ANALYSIS DETAILS
+============================================================
+
+--- CPU Usage — CPU Usage ---
+
+## Panel: CPU Usage
+
+### Observations
+The dashboard displays a stacked area chart representing CPU usage (likely in CPU Cores) for the `sscp-prod` namespace over a 24-hour period. The graph aggregates usage across numerous pods including Kafka brokers, Zookeepers, Redis replicas, and various SSCP microservices (admin, device, gateway, payment, risk, etc.). The Y-axis ranges from 0 to 10.0, while the X-axis covers a 24-hour window from roughly 12:00 to 11:00 the following day.
+
+### Trends
+- **Baseline Stability:** For the majority of the 24-hour period (12:00 to ~03:45 and from ~05:00 onwards), CPU usage is remarkably low and stable, hovering consistently between 1.0 and 2.0 units (Cores).
+- **The Spikes:** There is a singular, significant anomaly occurring between **04:00 and 04:45**. During this window, CPU usage surges dramatically, breaking away from the baseline.
+- **Peak Usage:** The peak occurs approximately at **04:15**, reaching a value close to **8.0 Cores** (nearly hitting the 7.5 grid line). This represents a roughly 4x to 5x increase over the normal baseline.
+- **Post-Spike:** Following the spike, usage drops rapidly back to the baseline level by 05:00 and remains stable for the remainder of the monitored period.
+
+### Top Consumers
+Based on the legend and the color matching the spike:
+- **Primary Consumer during Spike:** The spike appears dominated by pods colored in dark orange/brown. Comparing this to the legend, the most likely contributors are **`sscp-payment-7f46b4779f-8dsw7`** or potentially **`sscp-risk`** pods (e.g., `sscp-risk-7c88579869-iictw`). These typically handle transaction processing which often runs in batches.
+- **Base Load Consumers:** During the flat periods, the bottom layers of the stack (Green/Cyan/Purple hues) indicate that **Kafka brokers (`kafka-prod-*`)** and **Redis servers (`redis-ha-prod-server-*`)** maintain the steady, low-level background CPU usage.
+
+### Anomalies
+- **Significant Spike (04:00 - 04:45):** A sharp, transient spike is detected. While it could be a legitimate scheduled batch job (e.g., nightly reconciliation), its height (reaching ~80% of the 10-core limit shown) warrants attention to ensure it isn't indicating a runaway process or a loop of retries during that specific hour.
+- **Low Utilization Variance:** The rest of the system shows almost zero variance, suggesting the microservices are either idling significantly or are highly efficient during off-peak hours.
+
+### Assessment
+- **Health Status:** **Generally Healthy.** The system is stable for 95% of the time.
+- **Capacity Concerns:** If this dashboard is viewing CPU *cores*, the system has headroom but handles bursts efficiently. If this were a view of CPU *percentage* on a single core (unlikely for a stacked namespace view), the spike would be critical. Assuming this is total namespace cores, the capacity is sufficient to handle the burst without apparent throttling (no extended flat-line saturation at the top).
+- **Resource Efficiency:** The sustained low usage suggests potential over-provisioning or very low traffic during the monitored 24-hour window.
+
+### Recommendations
+1.  **Investigate the 04:15 Spike:** Check application logs and deployment history for **`sscp-payment`** or **`sscp-risk`** pods around 04:15. Determine if this was an expected maintenance window or batch job.
+2.  **Verify Metrics Source:** Confirm if the Y-axis represents "Total CPU Cores" or "% of Core". If it is total cores, ensure the cluster has enough capacity for this spike to prevent downstream latency issues.
+3.  **Alerting Review:** Ensure alerts are configured to trigger on "Rate of Change" rather than just absolute threshold, so that sudden bursts (if unexpected) are caught early.
+
+
+--- Memory Usage — Memory Usage (w/o cache) ---
+
+## Panel: Memory Usage (w/o cache)
+
+### Observations
+The screenshot displays a stacked area chart visualizing total memory consumption in the `sscp-prod` namespace over a 24-hour period. 
+- **Y-Axis:** Represents memory usage ranging from 0 to 186 GiB.
+- **X-Axis:** Represents time from 12:00 to 11:00 (next day).
+- **Composition:** The chart is divided into two main sections:
+    - **Upper Section:** Thick bands of orange, brown, and red representing infrastructure components (Kafka producers/consumers and Redis HA servers).
+    - **Lower/Middle Section:** Thinner bands of blue, purple, and green representing the core application microservices (`sscp-` prefixed pods like `sscp-gateway`, `sscp-payment`, `sscp-notice`, etc.).
+
+### Trends
+- **Stability:** The most notable feature of this dashboard is the extreme stability. The total memory usage hovers consistently around **140 GiB** for the entire 24-hour duration.
+- **No Diurnal Variation:** Typically, production workloads show higher usage during business hours and lower usage overnight. This graph shows almost zero variance, suggesting either a strictly fixed resource allocation (Guaranteed QoS pods with high requests) or a very predictable, non-volatile workload (likely the Kafka/Redis backbone).
+- **Current vs. Average:** The current level (end of chart at 11:00) is statistically identical to the 24-hour average (~140 GiB).
+
+### Top Consumers
+Based on the thickness of the bands and the legend hierarchy:
+1.  **Redis & Kafka Infrastructure:** The large brown/orange/red bands at the top (corresponding to `redis-ha-prod-server` and `kafka-prod` pods) appear to consume approximately 50-60% of the total memory (roughly 70-80 GiB combined).
+2.  **Core Services:** The `sscp-` series pods (`gateway`, `payment`, `device`, `report`) make up the remaining ~60 GiB, distributed relatively evenly among the many microservices.
+
+### Anomalies
+- **None Detected.**
+- The graph is virtually a flat line. There are no spikes, drops, or erratic fluctuations. While "perfect" data can sometimes indicate stale caching or incorrect query logic, assuming the data is live, this indicates a highly stable environment.
+
+### Assessment
+- **Health Status:** **Healthy.** There are no signs of memory pressure, OOM (Out of Memory) kills, or resource starvation.
+- **Capacity:** The cluster is utilizing approximately 75% of the visible scale (140 GiB used vs 186 GiB max axis). However, the flat nature suggests the cluster may be running with fixed "Limits" or high "Requests" set on the pods, preventing dynamic bursting or shrinking.
+
+### Recommendations
+1.  **Investigate Static Allocations:** Verify if the `sscp-prod` namespace pods have high `resources.limits` configured. If the workload is truly static, consider lowering these limits to optimize cost and capacity.
+2.  **Verify Prometheus Scrape:** Ensure that the lack of variance isn't due to a staleness issue in the metrics server. If traffic usually varies but this graph doesn't reflect it, check the scrape interval and metric retention.
+3.  **Right-Sizing:** If confirmed that memory usage is indeed constant at 140 GiB, the underlying nodes may be over-provisioned. Consider analyzing node utilization to consolidate workloads or reduce node count if possible.
+
+
+--- Receive Bandwidth & Transmit Bandwidth — Receive Bandwidth ---
+
+## Panel: Receive Bandwidth
+
+### Observations
+The screenshot displays a stacked area chart titled "Receive Bandwidth" for the `sscp-prod` Kubernetes namespace over a 24-hour period. The Y-axis measures data throughput (labeled in MBs, likely Megabytes per second given the scale), ranging from 0 to 800. The X-axis covers a full day cycle from approximately 11:00 yesterday to 11:00 today.
+
+The chart is composed of numerous stacked series representing individual pods, identified in the detailed legend below the graph (including Kafka producers/exporters, CSP enforcers, Filebeat agents, and Istio service mesh components).
+
+### Trends
+- **Baseline Usage:** For the majority of the day (approx. 11:00 previous day to 15:00 current day), network receive traffic is negligible, hovering near the baseline (0–50 MBs).
+- **Scheduled Activity Spikes:** There are two distinct periods of elevated traffic that appear to follow a scheduled pattern:
+    1.  **~16:00 Current Day:** A sudden onset of traffic rising to approx. 300 MBs, sustaining for about an hour, then dropping.
+    2.  **~04:00 Current Day:** A smaller, sharper spike reaching roughly 100-150 MBs.
+- **Current Peak (~11:00):** The most significant activity occurs immediately at the right edge of the chart (11:00). Traffic has surged dramatically from near-zero levels to nearly 700 MBs, indicating heavy ingress traffic currently occurring.
+
+### Top Consumers
+Based on the visual weight of the stacked areas during the peak at 11:00 and the legend mapping:
+1.  **Kafka Components:** The top layers of the current spike (dark yellow/brown and green) correspond to `kafka-prod-exporter` and `kafka-prod-lod1`. These are contributing significantly to the peak load.
+2.  **CSP Enforcers:** A thick band of colored stripes in the middle of the stack corresponds to multiple `csp-enforcer-ds-*` pods, indicating consistent security scanning or policy enforcement traffic.
+3.  **Istio Sidecars & Filebeat:** The foundational layers include `filebeat-filebeat-*` and `istio-*` (pilot/proxy/citadel), which form a constant baseline of traffic even when the overall load is low.
+
+### Anomalies
+- **Sudden Surge at 11:00:** There is an abrupt, vertical spike in receive bandwidth at the very end of the timeframe. This is anomalous compared to the low baseline and the previous hourly spikes. It suggests a manual trigger, a backup initiation, or a sudden influx of data ingestion.
+- **Rectangular Spikes:** The spikes at 16:00 and 04:00 are relatively uniform in height (rectangular shape), suggesting automated batch jobs rather than organic user traffic.
+
+### Assessment
+- **Network Health:** The namespace is under active load. While high bandwidth usage is not inherently an error, the sudden jump to ~700 MBs warrants attention to ensure this does not saturate the underlying node's network interface (NIC).
+- **Component Load:** The `kafka` and `csp-enforcer` components are currently the primary drivers of network load. The stability of the lower layers (Filebeat/Istio) suggests the control plane and logging infrastructure are stable.
+- **CPU/Memory:** This panel only shows Network; however, high network saturation often correlates with high CPU usage on nodes processing the traffic (via kernel interrupts or application overhead).
+
+### Recommendations
+1.  **Investigate 11:00 Spike:** Check if the heavy traffic at 11:00 aligns with a known scheduled job (e.g., log aggregation, data replication, or backup). If unscheduled, investigate potential data exfiltration or misconfiguration causing looping traffic.
+2.  **Set Alerts:** Configure alerts for "Receive Bandwidth" exceeding a threshold (e.g., > 500 MBs) to catch these surges earlier.
+3.  **Review Kafka Config:** Since `kafka-prod` is driving the peak traffic, verify if the producer configuration is sending expected volumes or if there is an issue with message consumption lag causing backlog and retransmission.
+
+
+--- Receive Bandwidth & Transmit Bandwidth — Transmit Bandwidth ---
+
+AI analysis failed: AI analysis timed out after 30s
+
+
+--- Rate of Received Packets Dropped & Rate of Transmitted Packets Dropped — Rate of Received Packets Dropped ---
+
+## Panel: Rate of Received Packets Dropped
+
+### Observations
+The dashboard panel displays the rate of dropped incoming packets for various pods within the `sscp-prod` namespace over a 24-hour period. The Y-axis is labeled "Bs" (likely Bytes/s or a scaled packet count), ranging from 0 to 100. The X-axis spans from 12:00 one day to 11:00 the next. The majority of the timeline (approx. 22 hours) shows a baseline of zero dropped packets.
+
+### Trends
+The overall trend is stable with a significant anomaly occurring during the early morning transition. 
+- **12:00 - 01:00:** Zero dropped packets (Flatline).
+- **01:00 - 03:00:** Significant activity begins. There are multiple spikes indicating packet loss. The highest spike peaks between 50 and 75 "Bs" shortly after 01:30. Another smaller spike follows around 02:15.
+- **03:00 - 11:00:** The system returns to a baseline of zero dropped packets.
+
+### Top Consumers
+Based on the color coding of the spikes relative to the legend, the following pod types appear responsible for the traffic/packet drops:
+1.  **CSP Enforcer Pods:** The cyan and blue spikes (e.g., `csp-enforcer-ds-qhjjg`, `csp-enforcer-ds-vbmkc`) align with the highest peaks. This suggests network policy enforcement or security scanning might be triggering drops.
+2.  **Filebeat Pods:** The green spikes (e.g., `filebeat-filebeat-xzq24`) suggest logging agents experienced connectivity or buffering issues during the event.
+3.  **Elasticsearch/CSP Other:** Smaller purple/brown spikes indicate minor involvement from `elasticsearch` or other `csp-enforcer` variants.
+
+### Anomalies
+- **Significant Spike (01:00 - 03:00):** A distinct burst of packet drops occurred for approximately 2 hours. While the absolute values (max ~65 Bs) appear low in magnitude, *any* non-zero value for "dropped packets" in a production environment indicates a failure in delivery.
+- **Transient Nature:** The drops are not sustained high-load pressure (which would show a broad plateau); they are sharp spikes, suggesting a configuration push, a firewall rule update, or a temporary network partition.
+
+### Assessment
+**Status: Generally Healthy with Minor Network Fluctuation.**
+The namespace is functioning normally for the vast majority of the monitoring window. There is no evidence of sustained resource exhaustion (CPU/Memory not visible, but network load is low). The anomaly appears to be a transient network or application-level issue restricted to a specific 2-hour window.
+
+### Recommendations
+1.  **Investigate Logs:** Check the logs for `csp-enforcer` and `filebeat` pods specifically around 01:30 UTC to determine if they were restarting, updating policies, or experiencing network timeouts.
+2.  **Verify Network Policies:** Since CSP (Cloud Security Posture or Content Security Policy) pods are involved, review if any network policy updates or security scans were triggered automatically during this window.
+3.  **No Immediate Action Required:** If this was a one-time event and service levels remained high, it may have been a benign transient glitch. However, if packet loss impacts critical services, further root cause analysis is needed.
+
+
+--- Rate of Received Packets Dropped & Rate of Transmitted Packets Dropped — Rate of Transmitted Packets Dropped ---
+
+## Panel: Rate of Transmitted Packets Dropped
+
+### Observations
+The dashboard displays a single time-series graph titled "Rate of Transmitted Packets Dropped." The Y-axis ranges from 0 Bs to 1.00 Bs, and the X-axis covers a 24-hour period from 12:00 to 11:00. 
+
+Despite a comprehensive legend listing over 40 monitored entities (including `csp-enforcer`, `filebeat`, `elasticsearch`, `istio-sidecar-injector`, and `kafka` nodes), the graph shows a completely flat line at the 0.00 mark. This indicates that across the entire monitored window, no packets were dropped by any of the identified pods.
+
+### Trends
+There are no fluctuations in this metric. The trend is a straight horizontal line at zero for the entire duration. This represents consistent, error-free network transmission across the `sscp-prod` namespace. There are no daily cycles, spikes, or degradation patterns visible, suggesting a highly stable network layer within the cluster.
+
+### Top Consumers
+As the metric is binary (either a packet is dropped or it isn't) and the count is zero for the whole period, there are no "consumers" to rank. 
+
+However, the presence of significant infrastructure pods in the legend indicates high activity in other areas, including:
+*   **Security:** Multiple `csp-enforcer` pods (`ds-zhjqg`, `ds-vbmkc`, etc.).
+*   **Logging:** Extensive `filebeat` pods associated with ELK stack data nodes.
+*   **Message Queue:** `kafka-prod-exporter` and `kafka-prod` nodes.
+*   **Control Plane:** `coredns` and `istio-pilot`.
+
+### Anomalies
+None detected. 
+*   **Zero Packet Loss:** A value of 0 for "Dropped Packets" is the ideal state and indicates healthy network connectivity between pods and services.
+*   **Consistency:** The lack of variance suggests no network congestion events occurred.
+
+### Assessment
+**Status: HEALTHY**
+
+The namespace exhibits excellent network integrity. The complete absence of transmitted packet drops over a full 24-hour cycle implies that the underlying CNI (Container Network Interface), kube-proxy rules, and service mesh (Istio) configurations are functioning without dropping traffic due to errors or congestion.
+
+### Recommendations
+**No action required.**
+
+While the network path is clean, ensure that the `csp-enforcer` and `filebeat` pods (which appear frequently in the legend) are consuming reasonable CPU/Memory resources on other dashboards to confirm they aren't causing latency even if not dropping packets.
+
+
+============================================================
+SUMMARY
+============================================================
+Panels captured: 6/6
+AI analyses: 5/6
+Errors: 1/6
+
+One or more panels failed to capture or analyze — check Grafana availability.

@@ -1,0 +1,27 @@
+============================================================
+Prometheus K8s Monitor
+Time: 2026-05-14 15:18:37
+Severity: CRITICAL
+Risk Level: CRITICAL
+Source: ai
+============================================================
+
+AI Summary:
+检测到etcd集群关键监控请求持续失败及多组守护进程部署阻塞，同时存在CPU资源争用问题和监控端点离线现象。
+
+
+Root Cause:
+etcd实例10.252.227.23出现Watch请求100%失败，导致集群核心状态异常；多个DaemonSet Pod就绪率不足且aqua命名空间存在严重CPU资源竞争。
+
+
+Recommendations:
+  1. 立即检查etcd实例网络连接和磁盘I/O性能
+  2. 验证kube-flannel和kube-proxy DaemonSet的调度条件与节点可用性
+  3. 为aqua命名空间的csp-enforcer容器配置合理的资源请求/限制值
+
+
+Targets: 4 offline out of 132
+  OFFLINE: kubernetes-pod @ 10.174.3.237:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.6.179:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.8.162:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.7.228:8181 — server returned HTTP status 404 Not Found

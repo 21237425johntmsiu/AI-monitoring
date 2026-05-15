@@ -1,0 +1,34 @@
+============================================================
+Prometheus K8s Monitor
+Time: 2026-05-14 15:13:05
+Severity: CRITICAL
+Risk Level: CRITICAL
+Source: ai
+============================================================
+
+AI Summary:
+集群核心网络组件 DaemonSet 滚动更新停滞，关键底层服务仅 92% 就绪。多个生产业务 Pod 遭遇严重 CPU 节流且部分监控目标采集中断。
+
+
+Root Cause:
+基础设施节点资源瓶颈或调度条件阻碍系统组件滚动，应用 CPU 配额不足引发节流，且特定监控端点存在配置或服务缺失导致 404 错误。
+
+
+Recommendations:
+  1. 检查并处理 kube-flannel 和 kube-proxy 节点的不就绪原因
+  2. 提升 aqua 和 sscp-prod 命名空间内容器的 CPU 请求限制
+  3. 修复返回 404 的 kubernetes-pod 监控目标配置或服务端点
+
+
+Active Alerts:
+  - Watchdog [none] 
+  - KubeDaemonSetRolloutStuck [critical] 10.174.9.224:8080
+  - KubeDaemonSetRolloutStuck [critical] 10.174.9.224:8080
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 

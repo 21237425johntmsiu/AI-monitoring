@@ -1,0 +1,104 @@
+
+session_id: 20260514_103327_cace5d
+Here is the complete slash command reference:
+
+---
+
+**SESSION CONTROL**
+```
+/new (/reset)        Fresh session
+/clear               Clear screen + new session (CLI)
+/retry               Resend last message
+/undo                Remove last exchange
+/title [name]        Name the session
+/compress            Manually compress context
+/stop                Kill background processes
+/rollback [N]        Restore filesystem checkpoint
+/snapshot [sub]      Create or restore state snapshots
+/background <prompt> Run prompt in background
+/queue <prompt>      Queue for next turn
+/steer <prompt>      Inject message after next tool call without interrupting
+/agents (/tasks)     Show active agents and running tasks
+/resume [name]       Resume a named session
+/goal [text|sub]     Set standing goal (sub: status, pause, resume, clear)
+/redraw              Force full UI repaint (CLI)
+```
+
+**CONFIGURATION**
+```
+/config              Show config (CLI)
+/model [name]        Show or change model
+/personality [name]  Set personality
+/reasoning [level]   Set reasoning (none|minimal|low|medium|high|xhigh|show|hide)
+/verbose             Cycle: off -> new -> all -> verbose
+/voice [on|off|tts]  Voice mode
+/yolo                Toggle approval bypass
+/busy [sub]          Control Enter behavior while working (queue, steer, interrupt, status)
+/indicator [style]   Pick busy-indicator style (kaomoji, emoji, unicode, ascii)
+/footer [on|off]     Toggle gateway runtime-metadata footer
+/skin [name]         Change theme (CLI)
+/statusbar           Toggle status bar (CLI)
+```
+
+**TOOLS & SKILLS**
+```
+/tools               Manage tools (CLI)
+/toolsets            List toolsets (CLI)
+/skills              Search/install skills (CLI)
+/skill <name>        Load a skill into session
+/reload-skills       Re-scan ~/.hermes/skills/ for changes
+/reload              Reload .env variables into running session (CLI)
+/reload-mcp          Reload MCP servers
+/cron                Manage cron jobs (CLI)
+/curator [sub]       Background skill maintenance (status, run, pin, archive, ...)
+/kanban [sub]        Multi-profile collaboration board
+/plugins             List plugins (CLI)
+```
+
+**GATEWAY**
+```
+/approve             Approve a pending command (gateway)
+/deny                Deny a pending command (gateway)
+/restart             Restart gateway (gateway)
+/sethome             Set current chat as home channel (gateway)
+/update              Update Hermes to latest (gateway)
+/topic [sub]         Enable/inspect Telegram DM topic sessions (gateway)
+/platforms (/gateway) Show platform connection status (gateway)
+```
+
+**UTILITY**
+```
+/branch (/fork)      Branch the current session
+/fast                Toggle priority/fast processing
+/browser             Open CDP browser connection
+/history             Show conversation history (CLI)
+/save                Save conversation to file (CLI)
+/copy [N]            Copy last assistant response to clipboard (CLI)
+/paste               Attach clipboard image (CLI)
+/image               Attach local image file (CLI)
+```
+
+**INFO**
+```
+/help                Show commands
+/commands [page]     Browse all commands (gateway)
+/usage               Token usage
+/insights [days]     Usage analytics
+/gquota              Show Google Gemini Code Assist quota usage (CLI)
+/status              Session info (gateway)
+/profile             Active profile info
+/debug               Upload debug report and get shareable links
+```
+
+**EXIT**
+```
+/quit (/exit, /q)    Exit CLI
+```
+
+---
+
+Notes:
+- Commands marked (CLI) only work in the terminal TUI
+- Commands marked (gateway) only work on messaging platforms
+- Tool/skill changes take effect on /reset (new session)
+- Full live reference: https://hermes-agent.nousresearch.com/docs/reference/slash-commands

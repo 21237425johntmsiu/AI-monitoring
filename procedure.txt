@@ -2,16 +2,16 @@
 
 ## Overview
 
-This project runs automated monitoring for MTR SSCP infrastructure across five systems:
-3PAR storage, Zabbix, Prometheus (K8s), Kibana (batch jobs/CPP payments), and Grafana (K8s computer resources).
+This project runs automated monitoring for MTR SSCP infrastructure across six systems:
+3PAR storage, Zabbix, Prometheus (K8s), Kibana (batch jobs/CPP payments), Grafana (K8s computer resources), and Zabbix Network Usage.
 Each monitor captures data (via Playwright browser automation or REST API), runs AI analysis,
 and sends a severity report to DingTalk group via webhook.
 
 Workspace: /home/hermes/
 DingTalk bot: /home/hermes/dingtalk-bot/ (Fora bot, group @mention only)
-Cron scripts: /root/.hermes/scripts/{3par,kibana,prometheus,zabbix}_monitor.sh
+Cron scripts: /root/.hermes/scripts/{3par,kibana,prometheus,zabbix,grafana}_monitor.sh
 Cron env: /root/.hermes/.env
-Logs: /home/hermes/logs/{3par,prometheus,zabbix,kibana}_monitor.log
+Logs: /home/hermes/logs/{3par,prometheus,zabbix,kibana,grafana}_monitor.log
 DingTalk send logs: /log/ding_send_{MM}_{DD}_{HH}.txt (hourly rotation, all monitors)
 
 ## Architecture
@@ -48,7 +48,7 @@ and execute the Python script.
 Shell helpers:
   monitor_status.sh     — Show running monitor processes + log file sizes
   stop_all_monitors.sh  — Kill all daemon_runner.py and run_monitor_and_alert.py processes
-  cleanup_media.py      — Delete media/report files older than 7 days across all 4 monitors
+  cleanup_media.py      — Delete media/report files older than 7 days across all 5 monitors
   daemon_runner.py      — Generic wrapper: runs any command at a scheduled hour:minute daily
 
 ## Data Flow (Per Monitor)
@@ -141,13 +141,16 @@ Each file contains: timestamp, severity, AI analysis notes, metrics, and abnorma
 ### Grafana (grafana_auth_manager.py)
   - Login URL: https://grafana001.sscp.mtr.com.hk/login
   - Username: aliops4 (env: GRAFANA_USERNAME)
-  - Password: env GRAFANA_PASSWORD (required, no fallback)
+  - Password: env GRAFANA_PASSWORD (required, no fallback — raises RuntimeError)
   - Session expires after 24 hours (AUTH_EXPIRY_SECONDS)
   - Cookie file: Grafana/grafana_auth_cookies.json
-  - Dashboard: Kubernetes / Compute Resources / Namespace (Pods)
+  - Dashboard: Kubernetes / Compute Resources / Namespace (Pods) — sscp-prod namespace
   - Dashboard URL: /d/85a562078cdf77779eaa1add43ccec1e/kubernetes-compute-resources-namespace-pods?orgId=1&from=now-24h&to=now
-  - Grafana version: v6.4.2
-  - No AI analysis — viewport-based chart capture with scroll navigation
+  - Grafana version: v6.4.2 (2019) — uses .view scroll container, lazy-renders charts
+  - Captures 6 individual panels via element-level .panel-wrapper screenshots (auto-cropped, no Grafana chrome)
+  - AI analysis via DashScope qwen3.5-flash multimodal on each screenshot
+  - Panel capture groups: CPU (scroll=0, wait=2s), Memory (scroll=300, wait=2s), Network (scroll=1500, wait=8s), Packet Drops (scroll=2600, wait=10s)
+  - AI timeout: 25s API + 30s ThreadPoolExecutor wrapper (timeout triggers SYSTEM_ERROR)
 
 ## Thresholds
 
@@ -183,23 +186,26 @@ Each file contains: timestamp, severity, AI analysis notes, metrics, and abnorma
   - Severity: NORMAL or SYSTEM_ERROR (based on chart capture success)
   - No AI analysis — DOM-based chart extraction only
 
-### Grafana (config.py)
+### Grafana (config.py + run_once.py)
   - capture_error_any: True → Any chart capture failure = SYSTEM_ERROR
-  - Captures 4 viewports: CPU Usage, Memory Usage, Network Bandwidth, Packet Drops
-  - AI analysis via DashScope qwen3.5-flash on each screenshot (multimodal)
+  - Captures 6 individual panels via element-level .panel-wrapper screenshots
+  - AI analysis via DashScope qwen3.5-flash on each screenshot (multimodal, 25s API timeout + 30s thread timeout)
   - Prompts loaded from prompts/grafana_analysis.md
   - Dashboard covers namespace: sscp-prod
-  - Grafana v6.4.2 lazy-renders charts after scroll → network panels need 8s render_wait
+  - Grafana v6.4.2 lazy-renders charts after scroll → network panels need 8s render_wait, packet drop panels need 10s
+  - Filename sanitization: re.sub(r'[^a-zA-Z0-9_]', '_', title) — handles special chars like (w/o cache)
+  - AI timeout triggers SYSTEM_ERROR even when chart capture succeeded (known false-positive)
 
 ## AI Analysis
 
 All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
   - API endpoint: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
-  - API key: env DASHSCOPE2_API_KEY (3PAR, Zabbix, Kibana) or DASHSCOPE_API_KEY (Prometheus)
+  - API key: env DASHSCOPE2_API_KEY (3PAR, Zabbix, Kibana, Grafana) or DASHSCOPE_API_KEY (Prometheus, Grafana fallback)
   - Kibana: DASHSCOPE2_API_KEY loaded from ~/.bashrc as source of truth, fallback to env
   - Analysis types: screenshot (multimodal) for 3PAR/Kibana/Zabbix/Grafana, text (JSON data) for Prometheus
   - Prompt files: stored in prompts/ subdirectory, loaded via prompt_manager.py
   - Fallback: if AI fails, fall back to DOM-extracted metrics
+  - Grafana: AI runs with 30s ThreadPoolExecutor timeout — timeout triggers SYSTEM_ERROR severity
 
 ## Directory Structure
 
@@ -268,12 +274,13 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
   ├── Grafana/
   │   ├── config.py              # Grafana URLs, dashboard, credentials, thresholds
   │   ├── grafana_auth_manager.py # Auth cookie management (24hr expiry)
-  │   ├── run_once.py            # Single run: login, capture 4 viewports, AI analysis, send
-  │   ├── ai_analysis.py         # DashScope multimodal screenshot analysis (qwen3.5-flash)
+  │   ├── run_once.py            # Single run: login, capture 6 panels (element-level), AI analysis, send
+  │   ├── ai_analysis.py         # DashScope multimodal screenshot analysis (qwen3.5-flash, 25s timeout)
   │   ├── prompt_manager.py      # Load prompts from prompts/grafana_analysis.md
   │   ├── dingtalk_sender.py     # Webhook sender + log writer
   │   ├── grafana_auth_cookies.json # Session cookies
-  │   ├── media/                 # Screenshots
+  │   ├── grafana_procedure.txt  # Dedicated procedure document
+  │   ├── media/                 # Screenshots (35-104 KB each, element-level crop)
   │   ├── logs/                  # AI analysis reports (detailed per-screenshot analysis)
   │   └── prompts/               # grafana_analysis.md — AI prompt for screenshot analysis
   │
@@ -298,7 +305,7 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
 ### Single Run (Manual Test)
   cd /home/hermes/3par && python3 run_once.py              # All 3 systems (PROD+DR+UAT)
   cd /home/hermes/prometheus && python3 run_once.py --dingtalk
-  cd /home/hermes/Grafana && python3 run_once.py            # 4 chart viewports
+  cd /home/hermes/Grafana && python3 run_once.py            # 6 individual panels (element-level crop)
   cd /home/hermes/Kibana && python3 run_once.py            # Auto-detect by hour
   cd /home/hermes/Kibana && python3 run_once.py --choice 1 # Batch Job Status
   cd /home/hermes/Kibana && python3 run_once.py --choice 2 # CPP Payment
@@ -358,17 +365,20 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
     run_once.py which handles all 3 systems (PROD/DR/UAT) in one execution.
 
 11. Grafana v6.4.2 is a very old version (2019). It lacks modern panel rendering APIs,
-    so the monitor uses viewport-based screenshots with scroll navigation instead of
-    individual panel image exports. Dashboard uses react-grid-layout with nested elements.
+    so the monitor uses scroll navigation + element-level screenshots instead of
+    individual panel image exports. Uses .view scroll container (scrollHeight ~3571px).
+    If Grafana is upgraded, scroll positioning may need to change to .scrollbar-view.
 
-12. Grafana run_once.py captures 4 viewport screenshots (not 6 individual panels).
-    The "6 charts" the user requested are consolidated into 4 viewports:
-    CPU Usage, Memory Usage, Network Bandwidth (Receive+Transmit), Packet Drops (Received+Transmitted).
+12. Grafana run_once.py captures 6 individual panel screenshots via .panel-wrapper
+    element-level capture. Panels are grouped by scroll position:
+    CPU Usage, Memory Usage (w/o cache), Receive Bandwidth, Transmit Bandwidth,
+    Rate of Received Packets Dropped, Rate of Transmitted Packets Dropped.
 
-13. Grafana ai_analysis.py loads DASHSCOPE2_API_KEY at module load time (global).
+13. Grafana ai_analysis.py loads DASHSCOPE2_API_KEY at module load time (global client).
     If the env var changes after import, the client won't pick it up.
-    The ai_analysis module checks for empty string at init time — ensure the key is
-    available before running the monitor.
+    AI timeout (25s API + 30s ThreadPoolExecutor) triggers SYSTEM_ERROR even when
+    chart capture succeeded — this is a known false-positive issue.
+    Filename sanitization uses regex re.sub(r'[^a-zA-Z0-9_]', '_', title).
 
 ## Environment Variables
 
@@ -379,10 +389,11 @@ Required (must be set in /root/.hermes/.env):
   GRAFANA_USERNAME         — Grafana login username (default: aliops4)
   GRAFANA_PASSWORD         — Grafana login password
   DINGTALK_WEBHOOK_URL     — DingTalk group webhook URL
-  DASHSCOPE2_API_KEY       — DashScope AI API key (3PAR, Zabbix, Kibana)
+  DASHSCOPE2_API_KEY       — DashScope AI API key (3PAR, Zabbix, Kibana, Grafana)
   DASHSCOPE_API_KEY        — DashScope AI API key (Prometheus)
 
 Note: Kibana ai_analysis.py loads DASHSCOPE2_API_KEY from ~/.bashrc as primary source.
+      Grafana dedicated procedure doc: Grafana/grafana_procedure.txt
 
 Optional (have defaults):
   THREEPAR_USERNAME        — Default: opropr

@@ -1,0 +1,29 @@
+============================================================
+3PAR SSMC Monitor
+Time: 2026-05-14 16:15:28 CST
+System: HQSSSCP3PAR01
+Severity: CRITICAL
+============================================================
+
+AI Analysis:
+Dashboard AI: Storage capacity utilization is within normal limits at 38% (approx. 32 TB used of 84 TB max). The SSD tier shows higher utilization at 68% compared to the FC tier at 30%. However, the system state is critical due to the existence of 45 unprotected volumes and the absence of RMC configuration.
+Alerts AI: 系统显示158个匹配的警告级别警报。虽然界面过滤为'Warning'，但包含多处'SQLite数据库连接失败'的错误，根据规则应视为关键问题。此外，还有文件服务相关的失败记录。建议立即检查存储控制器或管理界面的健康状况。
+
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 45
+  rmc_configured: False
+  compaction_ratio: 1.9:1
+  total_alerts: 158
+  sqlite_db_errors: N/A
+
+
+Abnormalities:
+  - [Dashboard] Unprotected volumes detected: 45 volumes (35,214.00 GiB)
+  - [Dashboard] RMC protection is not configured
+  - [Alerts] 检测到数据库连接错误（sqlite srmain.db），根据规则属于关键告警
+  - [Alerts] 存在大量重复的告警信息
+  - [Alerts] 高频次的相同错误触发

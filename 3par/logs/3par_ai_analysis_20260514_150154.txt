@@ -1,0 +1,29 @@
+============================================================
+3PAR SSMC Monitor
+Time: 2026-05-14 15:01:53 CST
+System: HQSSSCP3PAR01
+Severity: CRITICAL
+============================================================
+
+AI Analysis:
+Dashboard AI: 系统总容量使用率为38%，处于健康水平，无容量阈值风险。但在数据保护策略上存在严重问题：检测到45个未保护卷（逻辑大小约35TB），且RMC（远程复制）尚未配置。存储介质层面，SSD层使用率68%，FC层使用率30%，均无饱和风险。
+Alerts AI: 监控到HPE 3PAR系统(HQSSSCP3PAR01)存在严重的数据库连接问题，导致大量'Sqlite database'无法连接的New状态告警，虽界面显示Warning级别，但根据规则数据库错误应判定为Critical。
+
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 45
+  rmc_configured: False
+  compaction_ratio: 1.9:1
+  total_alerts: 158
+  sqlite_db_errors: N/A
+
+
+Abnormalities:
+  - [Dashboard] 存在未保护卷 (45 volumes, 35214 GiB)
+  - [Dashboard] RMC未配置
+  - [Alerts] 检测到数据库连接错误 (sqlite database connectivity errors)
+  - [Alerts] 大量重复告警 (157条匹配记录)
+  - [Alerts] 系统资源数据库无法打开 (unable to open database file)

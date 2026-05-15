@@ -1,0 +1,27 @@
+============================================================
+Prometheus K8s Monitor
+Time: 2026-05-15 04:30:54
+Severity: CRITICAL
+Risk Level: CRITICAL
+Source: ai
+============================================================
+
+AI Summary:
+集群关键组件出现严重故障，包括etcd Watch请求失败率100%及CoreDNS/DNS相关 DaemonSet Pod调度异常（92.31%就绪）。
+
+
+Root Cause:
+etcd集群中特定实例(10.252.227.23:2379)发生Watch请求全失败，导致控制平面状态同步异常；同时底层网络组件(kube-flannel/kube-proxy) Pod调度不足可能与etcd故障关联。
+
+
+Recommendations:
+  1. 立即检查etcd健康状态，重启故障节点或修复网络连通性
+  2. 调整cpu资源配额缓解aqua命名空间下enforcer容器的CPU节流问题
+  3. 验证kubernetes-pod监控端点404错误的节点状态及exporter服务
+
+
+Targets: 4 offline out of 132
+  OFFLINE: kubernetes-pod @ 10.174.3.237:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.6.179:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.7.228:8181 — server returned HTTP status 404 Not Found
+  OFFLINE: kubernetes-pod @ 10.174.8.162:8181 — server returned HTTP status 404 Not Found

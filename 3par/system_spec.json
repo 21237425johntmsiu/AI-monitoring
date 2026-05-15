@@ -1,11 +1,11 @@
 {
-  "fetch_time": "2026-05-14 17:16:19 CST",
+  "fetch_time": "2026-05-15 11:28:10 CST",
   "systems": {
     "PROD": {
       "system_key": "PROD",
       "name": "HQSSSCP3PAR01",
       "host": "https://10.252.224.67:8443",
-      "fetch_time": "2026-05-14 17:16:07 CST",
+      "fetch_time": "2026-05-15 11:27:13 CST",
       "system_id": "2FF70002AC02298A",
       "system": {
         "name": "HQSSSCP3PAR01",
@@ -41,8 +41,8 @@
               "base": "5.5.7"
             },
             "uptime": {
-              "iso8601DateTime": "2026-04-30T02:55:01.000+0800",
-              "localizedDateTime": "Apr 30, 2026 2:55:01 AM HKT"
+              "iso8601DateTime": "2026-04-30T02:55:00.000+0800",
+              "localizedDateTime": "Apr 30, 2026 2:55:00 AM HKT"
             }
           },
           {
@@ -76,8 +76,8 @@
         ]
       },
       "control_node_alerts_24h": {
-        "fetch_time": "2026-05-14 17:16:07 UTC+08:00",
-        "since": "2026-05-13 17:16:07 UTC+08:00",
+        "fetch_time": "2026-05-15 11:27:13 UTC+08:00",
+        "since": "2026-05-14 11:27:13 UTC+08:00",
         "count": 0,
         "alerts": []
       },
@@ -210,9 +210,9 @@
             "raid": "RAID 6",
             "type": "FC",
             "max_gib": 12366,
-            "online_gib": 12334.75,
-            "free_gib": 31.25,
-            "usage_pct": 99.7,
+            "online_gib": 12339.125,
+            "free_gib": 26.875,
+            "usage_pct": 99.8,
             "volumes": 10,
             "compaction": "2:1"
           },
@@ -412,14 +412,14 @@
         ]
       },
       "recent_alerts": {
-        "fetch_time": "2026-05-14 17:16:08 UTC+08:00",
-        "since": "2026-05-14 16:16:08 UTC+08:00",
+        "fetch_time": "2026-05-15 11:27:13 UTC+08:00",
+        "since": "2026-05-15 10:27:13 UTC+08:00",
         "count": 0,
         "alerts": []
       },
       "active_alerts_24h": {
-        "fetch_time": "2026-05-14 17:16:08 UTC+08:00",
-        "since": "2026-05-13 17:16:08 UTC+08:00",
+        "fetch_time": "2026-05-15 11:27:13 UTC+08:00",
+        "since": "2026-05-14 11:27:13 UTC+08:00",
         "count": 0,
         "alerts": []
       }
@@ -428,7 +428,7 @@
       "system_key": "DR",
       "name": "TWDSSCP3PAR01",
       "host": "https://10.247.64.46:8443",
-      "fetch_time": "2026-05-14 17:16:13 CST",
+      "fetch_time": "2026-05-15 11:27:41 CST",
       "system_id": "2FF70002AC022985",
       "system": {
         "name": "TWDSSCP3PAR01",
@@ -464,8 +464,8 @@
               "fullWithoutPatches": "5.5.9"
             },
             "uptime": {
-              "iso8601DateTime": "2026-04-11T03:09:04.000+0800",
-              "localizedDateTime": "Apr 11, 2026 3:09:04 AM HKT"
+              "iso8601DateTime": "2026-04-11T03:09:02.000+0800",
+              "localizedDateTime": "Apr 11, 2026 3:09:02 AM HKT"
             }
           },
           {
@@ -499,8 +499,8 @@
         ]
       },
       "control_node_alerts_24h": {
-        "fetch_time": "2026-05-14 17:16:13 UTC+08:00",
-        "since": "2026-05-13 17:16:13 UTC+08:00",
+        "fetch_time": "2026-05-15 11:27:41 UTC+08:00",
+        "since": "2026-05-14 11:27:41 UTC+08:00",
         "count": 0,
         "alerts": []
       },
@@ -638,10 +638,10 @@
             "state": "Normal",
             "raid": "RAID 6",
             "type": "FC",
-            "max_gib": 2910,
-            "online_gib": 2898,
-            "free_gib": 12,
-            "usage_pct": 99.6,
+            "max_gib": 2946,
+            "online_gib": 2904.625,
+            "free_gib": 41.375,
+            "usage_pct": 98.6,
             "volumes": 8,
             "compaction": "3.5:1"
           }
@@ -793,14 +793,14 @@
         ]
       },
       "recent_alerts": {
-        "fetch_time": "2026-05-14 17:16:13 UTC+08:00",
-        "since": "2026-05-14 16:16:13 UTC+08:00",
+        "fetch_time": "2026-05-15 11:27:42 UTC+08:00",
+        "since": "2026-05-15 10:27:42 UTC+08:00",
         "count": 0,
         "alerts": []
       },
       "active_alerts_24h": {
-        "fetch_time": "2026-05-14 17:16:13 UTC+08:00",
-        "since": "2026-05-13 17:16:13 UTC+08:00",
+        "fetch_time": "2026-05-15 11:27:42 UTC+08:00",
+        "since": "2026-05-14 11:27:42 UTC+08:00",
         "count": 0,
         "alerts": []
       }
@@ -809,7 +809,7 @@
       "system_key": "UAT",
       "name": "TWDSSCP3PAR02",
       "host": "https://10.247.64.92:8443",
-      "fetch_time": "2026-05-14 17:16:19 CST",
+      "fetch_time": "2026-05-15 11:28:10 CST",
       "system_id": "2FF70002AC022981",
       "system": {
         "name": "TWDSSCP3PAR02",
@@ -845,8 +845,8 @@
               "base": "5.5.9"
             },
             "uptime": {
-              "iso8601DateTime": "2026-04-11T03:08:24.000+0800",
-              "localizedDateTime": "Apr 11, 2026 3:08:24 AM HKT"
+              "iso8601DateTime": "2026-04-11T03:08:23.000+0800",
+              "localizedDateTime": "Apr 11, 2026 3:08:23 AM HKT"
             }
           },
           {
@@ -873,15 +873,15 @@
               "base": "5.5.9"
             },
             "uptime": {
-              "iso8601DateTime": "2026-04-11T03:09:20.000+0800",
-              "localizedDateTime": "Apr 11, 2026 3:09:20 AM HKT"
+              "iso8601DateTime": "2026-04-11T03:09:21.000+0800",
+              "localizedDateTime": "Apr 11, 2026 3:09:21 AM HKT"
             }
           }
         ]
       },
       "control_node_alerts_24h": {
-        "fetch_time": "2026-05-14 17:16:19 UTC+08:00",
-        "since": "2026-05-13 17:16:19 UTC+08:00",
+        "fetch_time": "2026-05-15 11:28:10 UTC+08:00",
+        "since": "2026-05-14 11:28:10 UTC+08:00",
         "count": 0,
         "alerts": []
       },
@@ -1010,11 +1010,11 @@
             "raid": "RAID 6",
             "type": "FC",
             "max_gib": 3694,
-            "online_gib": 3144.25,
-            "free_gib": 549.75,
-            "usage_pct": 85.1,
+            "online_gib": 3110.125,
+            "free_gib": 583.875,
+            "usage_pct": 84.2,
             "volumes": 13,
-            "compaction": "3.5:1"
+            "compaction": "3.6:1"
           },
           {
             "name": "FC_r1",
@@ -1188,14 +1188,14 @@
         ]
       },
       "recent_alerts": {
-        "fetch_time": "2026-05-14 17:16:19 UTC+08:00",
-        "since": "2026-05-14 16:16:19 UTC+08:00",
+        "fetch_time": "2026-05-15 11:28:10 UTC+08:00",
+        "since": "2026-05-15 10:28:10 UTC+08:00",
         "count": 0,
         "alerts": []
       },
       "active_alerts_24h": {
-        "fetch_time": "2026-05-14 17:16:19 UTC+08:00",
-        "since": "2026-05-13 17:16:19 UTC+08:00",
+        "fetch_time": "2026-05-15 11:28:10 UTC+08:00",
+        "since": "2026-05-14 11:28:10 UTC+08:00",
         "count": 0,
         "alerts": []
       }

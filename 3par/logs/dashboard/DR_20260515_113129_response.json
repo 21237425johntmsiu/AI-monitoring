@@ -1,0 +1,57 @@
+{
+  "total_max_gib": 68120,
+  "total_online_gib": 18839,
+  "total_free_gib": 49281,
+  "total_usage_pct": 28,
+  "ssd_max_gib": 17870,
+  "ssd_online_gib": 11258,
+  "ssd_usage_pct": 63,
+  "fc_max_gib": 50250,
+  "fc_online_gib": 7537,
+  "fc_usage_pct": 15,
+  "nl_max_gib": 0,
+  "nl_online_gib": 0,
+  "nl_usage_pct": 0,
+  "compaction_ratio": "2.6:1",
+  "unprotected_volumes": 46,
+  "unprotected_gib": 21667,
+  "rmc_configured": false,
+  "cpgs": [
+    {
+      "name": "SSD_r5",
+      "max_gib": 1038,
+      "online_gib": 1026,
+      "free_gib": 12,
+      "usage_pct": 98.9,
+      "raid_type": "RAID 5",
+      "device_type": "SSD"
+    },
+    {
+      "name": "CPG_SSD_R5_4D1P",
+      "max_gib": 4864,
+      "online_gib": 4832,
+      "free_gib": 32,
+      "usage_pct": 99.3,
+      "raid_type": "RAID 5 (4D1P)",
+      "device_type": "SSD"
+    },
+    {
+      "name": "CPG_SAS_R6_6D2P",
+      "max_gib": 2946,
+      "online_gib": 2905,
+      "free_gib": 41,
+      "usage_pct": 98.6,
+      "raid_type": "RAID 6 (6D2P)",
+      "device_type": "FC"
+    }
+  ],
+  "severity": "CRITICAL",
+  "abnormalities": [
+    "Critical CPG saturation: 'SSD_r5' at 98.9% (near exhaustion).",
+    "Critical CPG saturation: 'CPG_SSD_R5_4D1P' at 99.3% (near exhaustion).",
+    "Critical CPG saturation: 'CPG_SAS_R6_6D2P' at 98.6% (near exhaustion).",
+    "Significant unprotected data volume detected: 46 volumes totaling 21,667 GiB.",
+    "RMC protection is not configured (Protected volumes: 0)."
+  ],
+  "notes": "虽然整体集群利用率较低（28%），但系统规格上下文显示特定CPG池（SSD和FC）已接近耗尽（>98%）。此外，系统中存在大量未受保护的数据卷（21.6 TB），且未配置RMC复制保护，导致存储数据面临较高风险。整体压缩比为2.6:1，效率尚可。"
+}

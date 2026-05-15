@@ -1,0 +1,83 @@
+======================================================================
+3PAR SSMC Monitor — PROD + DR + UAT
+Time: 2026-05-14 17:45:15 CST
+Overall Severity: CRITICAL
+======================================================================
+
+System Spec Summary:
+PROD (?): ? | State: ? | Nodes: 0 (0 online, 0 offline) | Hosts: 0 | CPGs: 0 critical, 0 warning | Alerts 1h: 0
+DR (?): ? | State: ? | Nodes: 0 (0 online, 0 offline) | Hosts: 0 | CPGs: 0 critical, 0 warning | Alerts 1h: 0
+UAT (?): ? | State: ? | Nodes: 0 (0 online, 0 offline) | Hosts: 0 | CPGs: 0 critical, 0 warning | Alerts 1h: 0
+
+----------------------------------------------------------------------
+  [PROD] HQSSSCP3PAR01
+  Severity: CRITICAL
+  Time: 2026-05-14 17:43:44 CST
+----------------------------------------------------------------------
+
+AI Analysis:
+Dashboard AI: Total storage utilization is low at 38% (32TB used out of 84TB max), with SSD drives at moderate usage (68%) and FC drives at low usage (30%). However, the system status is CRITICAL due to the presence of 45 unprotected volumes totaling 35TB, indicating a lack of data protection compliance.
+Alerts AI: 系统显示 158 条匹配告警，当前过滤状态为 Warning。所有可见告警均处于 New 状态。主要问题为 SQLite 数据库连接故障导致的告警风暴，以及一起新的文件服务失败事件。尽管 UI 显示 Warning 级别，但根据规则数据库错误应视为 Critical。
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 45
+  rmc_configured: False
+  compaction_ratio: 1.9:1
+  total_alerts: 158
+  sqlite_db_errors: N/A
+  spec_model: ?
+  spec_nodes: 0 total, 0 online
+  spec_hosts: 0
+  spec_critical_cpgs: None
+
+Abnormalities:
+  - [Dashboard] Unprotected volumes detected: 45 volumes exist without protection
+  - [Dashboard] RMC (Remote Copy Management) is not configured
+  - [Alerts] 检测到数据库连接错误 (SQLite)
+  - [Alerts] 新告警数量远超阈值 (158条)
+  - [Alerts] 存在明显的重复告警风暴模式
+
+----------------------------------------------------------------------
+  [DR] TWDSSCP3PAR01
+  Severity: CRITICAL
+  Time: 2026-05-14 17:45:15 CST
+----------------------------------------------------------------------
+
+AI Analysis:
+Dashboard AI: Storage capacity is within normal limits (28% allocated). However, there is a critical lack of data protection: 46 volumes totaling 21 TB are currently unprotected, and Remote Copy (RMC) appears not to be configured as no protected volumes or jobs are active.
+Alerts AI: System TWDSSCP3PAR01 shows 67 active alerts, predominantly 'New' state. Critical recurring issues involve process exits (particularly tpdtcl) and AC Power Loss codes. Filter currently set to Warning severity, but high alert volume warrants immediate attention.
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 46
+  rmc_configured: False
+  compaction_ratio: 2.6:1
+  total_alerts: 67
+  sqlite_db_errors: N/A
+  spec_model: ?
+  spec_nodes: 0 total, 0 online
+  spec_hosts: 0
+  spec_critical_cpgs: None
+
+Abnormalities:
+  - [Dashboard] Unprotected volumes exist (46 volumes, 21,667 GiB)
+  - [Dashboard] RMC not configured
+  - [Alerts] High volume of alerts: 67 matches found in Activity list (> 50 threshold)
+  - [Alerts] Recurring process crashes detected (tpdtcl, sshd, snmpagent, nodesvr, wsapi, scsid, pr_svr)
+  - [Alerts] AC Power Loss events (Code 61) reported on controllers
+  - [Alerts] System timestamps indicate future dates (2026)
+
+----------------------------------------------------------------------
+  [UAT] ?
+  Severity: UNKNOWN
+  Time: ?
+----------------------------------------------------------------------
+
+AI Analysis: No AI notes generated.
+
+No abnormalities detected.

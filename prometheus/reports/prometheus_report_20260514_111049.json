@@ -1,0 +1,439 @@
+{
+  "timestamp": "2026-05-14 11:10:49 CST",
+  "severity": "CRITICAL",
+  "active_alerts_count": 13,
+  "down_targets_count": 4,
+  "ai_summary": "系统存在关键告警，包括Etcd Watch请求失败、DaemonSet Pod部署不全及多Pod CPU受限，需立即排查集群核心组件健康状态与资源分配情况",
+  "ai_risk_level": "CRITICAL",
+  "ai_root_cause": "Etcd实例网络异常导致请求失败，DaemonSet调度问题引发Pod就绪率低，且多个容器因CPU配额不足触发节流",
+  "ai_recommendations": [
+    "检查etcd实例10.252.227.23:2379的网络连接和集群成员状态",
+    "验证node资源分配并调整DaemonSet资源限额参数",
+    "审查aqua/sscp-prod命名空间的容器CPU请求限制配置"
+  ],
+  "alert_details": [
+    {
+      "name": "Watchdog",
+      "state": "firing",
+      "severity": "none",
+      "instance": "",
+      "job": "",
+      "namespace": "",
+      "pod": "",
+      "node": "",
+      "value": "1e+00",
+      "active_since": "2026-04-29T17:59:45.470372903Z",
+      "summary": "",
+      "description": "",
+      "message": "This is an alert meant to ensure that the entire alerting pipeline is functional.\nThis alert is always firing, therefore it should always be firing in Alertmanager\nand always fire against a receiver. There are integrations with various notification\nmechanisms that send a notification when this alert is not firing. For example the\n\"DeadMansSnitch\" integration in PagerDuty.\n",
+      "runbook_url": "",
+      "annotations": {
+        "message": "This is an alert meant to ensure that the entire alerting pipeline is functional.\nThis alert is always firing, therefore it should always be firing in Alertmanager\nand always fire against a receiver. There are integrations with various notification\nmechanisms that send a notification when this alert is not firing. For example the\n\"DeadMansSnitch\" integration in PagerDuty.\n"
+      },
+      "labels": {
+        "alertname": "Watchdog",
+        "severity": "none"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "KubeDaemonSetRolloutStuck",
+      "state": "firing",
+      "severity": "critical",
+      "instance": "10.174.9.224:8080",
+      "job": "kube-state-metrics",
+      "namespace": "kube-system",
+      "pod": "prometheus-operator-kube-state-metrics-54d88744d6-2z6d2",
+      "node": "10.174.9.224:8080",
+      "value": "9.230769230769231e-01",
+      "active_since": "2026-01-25T17:31:17Z",
+      "summary": "",
+      "description": "",
+      "message": "Only 92.31% of the desired Pods of DaemonSet kube-system/kube-flannel-ds-amd64 are scheduled and ready.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedaemonsetrolloutstuck",
+      "annotations": {
+        "message": "Only 92.31% of the desired Pods of DaemonSet kube-system/kube-flannel-ds-amd64 are scheduled and ready.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedaemonsetrolloutstuck"
+      },
+      "labels": {
+        "alertname": "KubeDaemonSetRolloutStuck",
+        "daemonset": "kube-flannel-ds-amd64",
+        "endpoint": "http",
+        "instance": "10.174.9.224:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kube-system",
+        "pod": "prometheus-operator-kube-state-metrics-54d88744d6-2z6d2",
+        "service": "prometheus-operator-kube-state-metrics",
+        "severity": "critical"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "KubeDaemonSetRolloutStuck",
+      "state": "firing",
+      "severity": "critical",
+      "instance": "10.174.9.224:8080",
+      "job": "kube-state-metrics",
+      "namespace": "kube-system",
+      "pod": "prometheus-operator-kube-state-metrics-54d88744d6-2z6d2",
+      "node": "10.174.9.224:8080",
+      "value": "9.230769230769231e-01",
+      "active_since": "2026-01-25T17:31:17Z",
+      "summary": "",
+      "description": "",
+      "message": "Only 92.31% of the desired Pods of DaemonSet kube-system/kube-proxy are scheduled and ready.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedaemonsetrolloutstuck",
+      "annotations": {
+        "message": "Only 92.31% of the desired Pods of DaemonSet kube-system/kube-proxy are scheduled and ready.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedaemonsetrolloutstuck"
+      },
+      "labels": {
+        "alertname": "KubeDaemonSetRolloutStuck",
+        "daemonset": "kube-proxy",
+        "endpoint": "http",
+        "instance": "10.174.9.224:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kube-system",
+        "pod": "prometheus-operator-kube-state-metrics-54d88744d6-2z6d2",
+        "service": "prometheus-operator-kube-state-metrics",
+        "severity": "critical"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "pending",
+      "severity": "warning",
+      "instance": "",
+      "job": "",
+      "namespace": "aqua",
+      "pod": "csp-enforcer-ds-zk4vw",
+      "node": "",
+      "value": "2.6e-01",
+      "active_since": "2026-05-14T02:56:04.559334876Z",
+      "summary": "",
+      "description": "",
+      "message": "26% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-zk4vw.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh",
+      "annotations": {
+        "message": "26% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-zk4vw.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh"
+      },
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-zk4vw",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "firing",
+      "severity": "warning",
+      "instance": "",
+      "job": "",
+      "namespace": "aqua",
+      "pod": "csp-enforcer-ds-frqvq",
+      "node": "",
+      "value": "2.9842931937172773e-01",
+      "active_since": "2026-05-14T01:28:04.559334876Z",
+      "summary": "",
+      "description": "",
+      "message": "29.84% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-frqvq.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh",
+      "annotations": {
+        "message": "29.84% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-frqvq.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh"
+      },
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-frqvq",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "pending",
+      "severity": "warning",
+      "instance": "",
+      "job": "",
+      "namespace": "aqua",
+      "pod": "csp-enforcer-ds-z4hn7",
+      "node": "",
+      "value": "2.615606936416185e-01",
+      "active_since": "2026-05-14T03:01:04.559334876Z",
+      "summary": "",
+      "description": "",
+      "message": "26.16% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-z4hn7.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh",
+      "annotations": {
+        "message": "26.16% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-z4hn7.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh"
+      },
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-z4hn7",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "firing",
+      "severity": "warning",
+      "instance": "",
+      "job": "",
+      "namespace": "aqua",
+      "pod": "csp-enforcer-ds-g466h",
+      "node": "",
+      "value": "3.9872685185185186e-01",
+      "active_since": "2026-05-14T01:46:34.559334876Z",
+      "summary": "",
+      "description": "",
+      "message": "39.87% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-g466h.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh",
+      "annotations": {
+        "message": "39.87% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-g466h.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh"
+      },
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-g466h",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "pending",
+      "severity": "warning",
+      "instance": "",
+      "job": "",
+      "namespace": "aqua",
+      "pod": "csp-enforcer-ds-vbmkc",
+      "node": "",
+      "value": "3.275047258979206e-01",
+      "active_since": "2026-05-14T03:05:34.559334876Z",
+      "summary": "",
+      "description": "",
+      "message": "32.75% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-vbmkc.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh",
+      "annotations": {
+        "message": "32.75% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-vbmkc.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh"
+      },
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-vbmkc",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "firing",
+      "severity": "warning",
+      "instance": "",
+      "job": "",
+      "namespace": "aqua",
+      "pod": "csp-enforcer-ds-pbdz4",
+      "node": "",
+      "value": "2.8798185941043086e-01",
+      "active_since": "2026-05-14T02:37:04.559334876Z",
+      "summary": "",
+      "description": "",
+      "message": "28.8% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-pbdz4.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh",
+      "annotations": {
+        "message": "28.8% throttling of CPU in namespace aqua for container enforcer in pod csp-enforcer-ds-pbdz4.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh"
+      },
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "enforcer",
+        "namespace": "aqua",
+        "pod": "csp-enforcer-ds-pbdz4",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "pending",
+      "severity": "warning",
+      "instance": "",
+      "job": "",
+      "namespace": "sscp-prod",
+      "pod": "statspack-html-prod002p-0",
+      "node": "",
+      "value": "5.957446808510638e-01",
+      "active_since": "2026-05-14T03:10:34.559334876Z",
+      "summary": "",
+      "description": "",
+      "message": "59.57% throttling of CPU in namespace sscp-prod for container statspack-html in pod statspack-html-prod002p-0.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh",
+      "annotations": {
+        "message": "59.57% throttling of CPU in namespace sscp-prod for container statspack-html in pod statspack-html-prod002p-0.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh"
+      },
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "statspack-html",
+        "namespace": "sscp-prod",
+        "pod": "statspack-html-prod002p-0",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "CPUThrottlingHigh",
+      "state": "pending",
+      "severity": "warning",
+      "instance": "",
+      "job": "",
+      "namespace": "sscp-prod",
+      "pod": "statspack-html-prod001p-0",
+      "node": "",
+      "value": "6.046511627906976e-01",
+      "active_since": "2026-05-14T03:10:34.559334876Z",
+      "summary": "",
+      "description": "",
+      "message": "60.47% throttling of CPU in namespace sscp-prod for container statspack-html in pod statspack-html-prod001p-0.",
+      "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh",
+      "annotations": {
+        "message": "60.47% throttling of CPU in namespace sscp-prod for container statspack-html in pod statspack-html-prod001p-0.",
+        "runbook_url": "https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh"
+      },
+      "labels": {
+        "alertname": "CPUThrottlingHigh",
+        "container": "statspack-html",
+        "namespace": "sscp-prod",
+        "pod": "statspack-html-prod001p-0",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "etcdHighNumberOfFailedGRPCRequests",
+      "state": "pending",
+      "severity": "warning",
+      "instance": "10.252.227.23:2379",
+      "job": "kube-etcd",
+      "namespace": "",
+      "pod": "",
+      "node": "10.252.227.23:2379",
+      "value": "1e+02",
+      "active_since": "2026-05-14T03:07:03.905814293Z",
+      "summary": "",
+      "description": "",
+      "message": "etcd cluster \"kube-etcd\": 100% of requests for Watch failed on etcd instance 10.252.227.23:2379.",
+      "runbook_url": "",
+      "annotations": {
+        "message": "etcd cluster \"kube-etcd\": 100% of requests for Watch failed on etcd instance 10.252.227.23:2379."
+      },
+      "labels": {
+        "alertname": "etcdHighNumberOfFailedGRPCRequests",
+        "grpc_method": "Watch",
+        "grpc_service": "etcdserverpb.Watch",
+        "instance": "10.252.227.23:2379",
+        "job": "kube-etcd",
+        "severity": "warning"
+      },
+      "generator_url": ""
+    },
+    {
+      "name": "etcdHighNumberOfFailedGRPCRequests",
+      "state": "pending",
+      "severity": "critical",
+      "instance": "10.252.227.23:2379",
+      "job": "kube-etcd",
+      "namespace": "",
+      "pod": "",
+      "node": "10.252.227.23:2379",
+      "value": "1e+02",
+      "active_since": "2026-05-14T03:07:03.905814293Z",
+      "summary": "",
+      "description": "",
+      "message": "etcd cluster \"kube-etcd\": 100% of requests for Watch failed on etcd instance 10.252.227.23:2379.",
+      "runbook_url": "",
+      "annotations": {
+        "message": "etcd cluster \"kube-etcd\": 100% of requests for Watch failed on etcd instance 10.252.227.23:2379."
+      },
+      "labels": {
+        "alertname": "etcdHighNumberOfFailedGRPCRequests",
+        "grpc_method": "Watch",
+        "grpc_service": "etcdserverpb.Watch",
+        "instance": "10.252.227.23:2379",
+        "job": "kube-etcd",
+        "severity": "critical"
+      },
+      "generator_url": ""
+    }
+  ],
+  "target_details": [
+    {
+      "job": "kubernetes-pod",
+      "instance": "10.174.3.237:8181",
+      "health": "down",
+      "last_error": "server returned HTTP status 404 Not Found",
+      "last_scrape": "2026-05-14T03:10:29.54927446Z",
+      "scrape_duration_seconds": 0
+    },
+    {
+      "job": "kubernetes-pod",
+      "instance": "10.174.6.179:8181",
+      "health": "down",
+      "last_error": "server returned HTTP status 404 Not Found",
+      "last_scrape": "2026-05-14T03:10:12.416104276Z",
+      "scrape_duration_seconds": 0
+    },
+    {
+      "job": "kubernetes-pod",
+      "instance": "10.174.7.228:8181",
+      "health": "down",
+      "last_error": "server returned HTTP status 404 Not Found",
+      "last_scrape": "2026-05-14T03:10:23.4581738Z",
+      "scrape_duration_seconds": 0
+    },
+    {
+      "job": "kubernetes-pod",
+      "instance": "10.174.8.162:8181",
+      "health": "down",
+      "last_error": "server returned HTTP status 404 Not Found",
+      "last_scrape": "2026-05-14T03:10:25.801078731Z",
+      "scrape_duration_seconds": 0
+    }
+  ],
+  "alert_by_severity": {
+    "critical": 3,
+    "warning": 9,
+    "none": 1
+  },
+  "metrics_summary": {
+    "istio_cpu_usage": 4,
+    "istio_memory_usage": 4,
+    "kafka_cpu_usage": 1,
+    "kafka_memory_usage": 1,
+    "etcd_grpc_latency": 0,
+    "etcd_http_latency": 0,
+    "etcd_commit_duration": 3,
+    "etcd_fsync_duration": 3,
+    "etcd_leader_changes": 3,
+    "kube_api_health": 0,
+    "kube_controller_health": 0,
+    "kube_scheduler_health": 0,
+    "kubelet_health": 0,
+    "up": 132
+  }
+}

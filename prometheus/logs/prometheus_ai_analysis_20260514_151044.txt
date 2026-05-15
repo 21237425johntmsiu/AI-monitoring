@@ -1,0 +1,34 @@
+============================================================
+Prometheus K8s Monitor
+Time: 2026-05-14 15:10:44
+Severity: CRITICAL
+Risk Level: CRITICAL
+Source: ai
+============================================================
+
+AI Summary:
+集群处于严重危急状态，etcd Watch 请求全部失败且核心网络 DaemonSet 未完全就绪，直接影响控制平面稳定性。此外，Aqua 业务组件存在高比例 CPU 节流，需立即处理。
+
+
+Root Cause:
+核心 etcd 实例通信中断导致监控到 100% Watch 失败，Node 层面网络插件（Flannel/Proxy）部署不全可能源于节点异常，应用层因资源竞争出现 CPU 节流。
+
+
+Recommendations:
+  1. 紧急排查 etcd 实例 10.252.227.23 的网络连接与服务状态
+  2. 检查未就绪节点的 kubelet 状态、资源占用及 CNI 网络配置
+  3. 调优 Aqua 命名空间容器的 CPU Limit/Request 配额或增加副本数
+
+
+Active Alerts:
+  - etcdHighNumberOfFailedGRPCRequests [warning] 10.252.227.23:2379
+  - etcdHighNumberOfFailedGRPCRequests [critical] 10.252.227.23:2379
+  - Watchdog [none] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - CPUThrottlingHigh [warning] 
+  - KubeDaemonSetRolloutStuck [critical] 10.174.9.224:8080
+  - KubeDaemonSetRolloutStuck [critical] 10.174.9.224:8080

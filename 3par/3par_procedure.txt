@@ -47,7 +47,15 @@ Spec fetcher: manual run via `python3 fetch_system_spec.py` (fetches all 3 syste
 | Path | Content |
 |------|---------|
 | media/ | Dashboard and alerts screenshots |
-| logs/ | AI analysis reports: 3par_ai_analysis_{YYYYMMDD_HHMMSS}.txt |
+| logs/3par_ai_analysis_*.txt | Combined report (all 3 systems) |
+| logs/dashboard/{SYS}_{TS}_prompt.txt | Filled-in dashboard prompt for AI |
+| logs/dashboard/{SYS}_{TS}_response.json | AI JSON response |
+| logs/alerts/{SYS}_{TS}_prompt.txt | Filled-in alerts prompt for AI |
+| logs/alerts/{SYS}_{TS}_response.json | AI JSON response |
+
+Prompt and response logs mirror the `prompts/` directory structure —
+`logs/dashboard/` ↔ `prompts/threepar_dashboard.md`,
+`logs/alerts/` ↔ `prompts/threepar_alerts.md`.
 
 ## Architecture
 

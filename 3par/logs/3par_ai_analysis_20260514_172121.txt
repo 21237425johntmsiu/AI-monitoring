@@ -1,0 +1,106 @@
+======================================================================
+3PAR SSMC Monitor — PROD + DR + UAT
+Time: 2026-05-14 17:21:21 CST
+Overall Severity: CRITICAL
+======================================================================
+
+System Spec Summary:
+PROD (HQSSSCP3PAR01): HPE_3PAR 8200 | State: Normal | Nodes: 2 (2 online, 0 offline) | Hosts: 13 | CPGs: 3 critical, 0 warning | Alerts 1h: 0
+DR (TWDSSCP3PAR01): HPE_3PAR 8200 | State: Normal | Nodes: 2 (2 online, 0 offline) | Hosts: 7 | CPGs: 3 critical, 0 warning | Alerts 1h: 0
+UAT (TWDSSCP3PAR02): HPE_3PAR 8200 | State: Normal | Nodes: 2 (2 online, 0 offline) | Hosts: 9 | CPGs: 2 critical, 1 warning | Alerts 1h: 0
+
+----------------------------------------------------------------------
+  [PROD] HQSSSCP3PAR01
+  Severity: CRITICAL
+  Time: 2026-05-14 17:17:26 CST
+----------------------------------------------------------------------
+
+AI Analysis:
+Dashboard AI: 整体容量使用率为 38%，处于健康状态。主要风险在于有 45 个未受保护卷（约 35TB），且当前似乎未启用 RMC 远程复制保护功能，建议立即配置以确数据安全性。
+Alerts AI: Primary issue is SQLite database connectivity failure occurring repeatedly. System time appears to be set to 2026.
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 45
+  rmc_configured: False
+  compaction_ratio: 1.9:1
+  total_alerts: 158
+  sqlite_db_errors: N/A
+  spec_model: HPE_3PAR 8200
+  spec_nodes: 2 total, 2 online
+  spec_hosts: 13
+  spec_critical_cpgs: SSD_r5, CPG_SAS_R6_6D2P, CPG_SSD_R5_4D1P
+
+Abnormalities:
+  - [Dashboard] 系统检测到未受保护的卷：45个卷共 35,214 GiB
+  - [Dashboard] 远程复制 (RMC) 未配置或无受保护卷
+  - [Alerts] Database connectivity errors detected ('Could not connect to sqlite database')
+  - [Alerts] High volume of active alerts (158 matches)
+  - [Alerts] Recurring alerts indicating potential system stability issue
+
+----------------------------------------------------------------------
+  [DR] TWDSSCP3PAR01
+  Severity: CRITICAL
+  Time: 2026-05-14 17:19:35 CST
+----------------------------------------------------------------------
+
+AI Analysis:
+Dashboard AI: 整体容量利用率健康（28%，已用 18.7TB/总量 68.1TB），但存在严重的数据保护风险。系统中有46个卷（约21.7TB）完全未受保护，且未配置任何RMC复制任务。建议立即配置快照或远程复制策略以保护数据。
+Alerts AI: 虽然界面过滤器仅显示'Warning'级别告警，但根据规则（>50告警、硬件故障），整体风险等级应定为CRITICAL。主要威胁来自频繁的电源波动、核心转储以及大量进程意外退出。建议立即检查控制器电源模块及系统日志。
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 46
+  rmc_configured: False
+  compaction_ratio: 2.6:1
+  total_alerts: 67
+  sqlite_db_errors: N/A
+  spec_model: HPE_3PAR 8200
+  spec_nodes: 2 total, 2 online
+  spec_hosts: 7
+  spec_critical_cpgs: SSD_r5, CPG_SSD_R5_4D1P, CPG_SAS_R6_6D2P
+
+Abnormalities:
+  - [Dashboard] 检测到未受保护的卷（46个卷，共 21,667.00 GiB）
+  - [Dashboard] 未配置远程拷贝（RMC）功能
+  - [Alerts] 告警总数达67条，远超阈值50条 (触发CRITICAL规则)
+  - [Alerts] 检测到严重的硬件故障：交流电源丢失 (AC Power Loss)
+  - [Alerts] 系统记录到核心转储 (Coredump)，表明曾发生严重错误
+  - [Alerts] 关键后台服务 (sshd, tpdctl, snmpagent等) 频繁异常退出
+  - [Alerts] 系统时间显示为2026年，可能存在NTP或时钟配置错误
+
+----------------------------------------------------------------------
+  [UAT] TWDSSCP3PAR02
+  Severity: CRITICAL
+  Time: 2026-05-14 17:21:21 CST
+----------------------------------------------------------------------
+
+AI Analysis:
+Dashboard AI: Total capacity usage is healthy at 52% (19,944 GiB used / 38,194 GiB max). However, critical security risk identified: RMC is not configured and 51 volumes totaling over 25 TB are unprotected.
+Alerts AI: 系统显示严重的稳定性问题。虽然界面过滤状态为Warning（黄色三角），但内容包括电源丢失 (AC Power Loss) 和固件转储，这通常属于严重级别。大量的进程退出表明控制器可能经历了重启或服务崩溃。建议立即检查电源单元 (PSU) 和健康状况，并分析Coredump文件。
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 51
+  rmc_configured: False
+  compaction_ratio: 2.8:1
+  total_alerts: 64
+  sqlite_db_errors: N/A
+  spec_model: HPE_3PAR 8200
+  spec_nodes: 2 total, 2 online
+  spec_hosts: 9
+  spec_critical_cpgs: CPG_SSD_R5_4D1P, SSD_r5
+
+Abnormalities:
+  - [Dashboard] Unprotected volumes exist (51 Volumes, 25,558 GiB)
+  - [Dashboard] RMC not configured
+  - [Alerts] 检测到多次交流电源丢失警告 (Code 61)，涉及节点0和节点1
+  - [Alerts] 大量系统进程异常退出 (tpdtcl, snmpagent, wsapi, scheduler等)
+  - [Alerts] 发现固件核心转储 (Coredump) 记录
+  - [Alerts] 警报总数高达64条，且全部为'New'状态，表明故障正在持续发生

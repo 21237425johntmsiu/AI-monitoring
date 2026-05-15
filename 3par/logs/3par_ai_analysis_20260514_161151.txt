@@ -1,0 +1,33 @@
+============================================================
+3PAR SSMC Monitor
+Time: 2026-05-14 16:11:51 CST
+System: HQSSSCP3PAR01
+Severity: CRITICAL
+============================================================
+
+AI Analysis:
+Dashboard AI: 虽然整体系统容量使用率适中，为38%（分配了32,273 GiB），但特定的CPG几乎耗尽。SSD_r5、CPG_SAS_R6_6D2P和CPG_SSD_R5_4D1P的使用率均超过98%，超过了95%的临界值。此外，有45卷（35 TB）未受保护且未配置RMC，尽管全局仪表板摘要显示健康状况良好，但这表明风险很高。
+Alerts AI: 系统显示158条匹配的警告，全部处于‘新建’状态。核心异常是SQLite数据库连接失败，导致无法打开数据库文件，根据规则此类错误视为严重(Critical)。此外有一条较新的‘File Services’故障告警。建议立即检查系统主进程及数据库文件状态。
+
+
+Key Metrics:
+  total_capacity_pct: N/A
+  ssd_capacity_pct: N/A
+  fc_capacity_pct: N/A
+  unprotected_volumes: 45
+  rmc_configured: False
+  compaction_ratio: 1.9:1
+  total_alerts: 158
+  sqlite_db_errors: N/A
+
+
+Abnormalities:
+  - [Dashboard] CPG 'SSD_r5' 使用率为98.9%（超过>95%的关键阈值）
+  - [Dashboard] CPG 'CPG_SAS_R6_6D2P' 使用率为99.7%（超过>95%的关键阈值）
+  - [Dashboard] CPG 'CPG_SSD_R5_4D1P' 使用率为99.5%（超过>95%的关键阈值）
+  - [Dashboard] 存在未受保护的卷（45个卷）
+  - [Dashboard] 未配置RMC保护
+  - [Alerts] 检测到数据库连接错误 (sqlite)，触发严重级警报规则
+  - [Alerts] 存在大量重复告警 (157条)，符合趋势预警条件
+  - [Alerts] 检测到文件服务故障信息 ('Failed')
+  - [Alerts] 告警状态长时间停留在 'New' (创建时间跨越数天，从4月30日至5月4日)

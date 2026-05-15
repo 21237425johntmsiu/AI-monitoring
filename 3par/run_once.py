@@ -144,7 +144,7 @@ def _build_multi_spec_text(results):
 # Playwright capture (per system)
 # ---------------------------------------------------------------------------
 
-async def capture_all_for_system(system_key, spec_data=None):
+async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
     """Capture dashboard + alerts screenshots and DOM metrics for one system."""
     cfg = SYSTEMS[system_key]
     host = cfg["host"]
@@ -237,20 +237,36 @@ async def capture_all_for_system(system_key, spec_data=None):
     # AI analysis — dashboard
     if dash_path:
         print(f"  [{system_key}] AI analyzing dashboard...")
-        ai_dash = await asyncio.to_thread(analyze_dashboard, dash_path, system_key, spec_data)
+        ai_dash, dash_prompt = await asyncio.to_thread(analyze_dashboard, dash_path, system_key, spec_data)
         # Store PROD results in prompt_manager history for DR/UAT reference
         if system_key == "PROD" and "error" not in ai_dash:
             prompt_manager.store_analysis(system_key, "dashboard", ai_dash)
+        # Save prompt + response to organized logs/ mirroring prompts/ structure
+        if log_dir:
+            timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST")
+            try:
+                await asyncio.to_thread(save_analysis_prompt_and_response,
+                    log_dir, system_key, "dashboard", timestamp, dash_prompt, ai_dash)
+            except Exception as e:
+                print(f"  [{system_key}] Warning: Failed to save prompt/response: {e}")
     else:
         ai_dash = {"error": "No screenshot"}
 
     # AI analysis — alerts
     if alerts_path:
         print(f"  [{system_key}] AI analyzing alerts...")
-        ai_alerts = await asyncio.to_thread(analyze_alerts, alerts_path, system_key, spec_data)
+        ai_alerts, alerts_prompt = await asyncio.to_thread(analyze_alerts, alerts_path, system_key, spec_data)
         # Store PROD results in prompt_manager history for DR/UAT reference
         if system_key == "PROD" and "error" not in ai_alerts:
             prompt_manager.store_analysis(system_key, "alerts", ai_alerts)
+        # Save prompt + response to organized logs/ mirroring prompts/ structure
+        if log_dir:
+            timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST")
+            try:
+                await asyncio.to_thread(save_analysis_prompt_and_response,
+                    log_dir, system_key, "alerts", timestamp, alerts_prompt, ai_alerts)
+            except Exception as e:
+                print(f"  [{system_key}] Warning: Failed to save prompt/response: {e}")
     else:
         ai_alerts = {"error": "No screenshot"}
 
@@ -418,7 +434,10 @@ def _build_system_spec_context(system_key, spec_data):
 
 
 def analyze_dashboard(screenshot_path, system_key, spec_data):
-    """Analyze dashboard screenshot using prompt from prompts/ dir."""
+    """Analyze dashboard screenshot using prompt from prompts/ dir.
+
+    Returns (ai_result_dict, prompt_text) tuple.
+    """
     spec_context = _build_system_spec_context(system_key, spec_data)
     cfg = SYSTEMS.get(system_key, {})
     # For DR/UAT, include PROD analysis as comparison context
@@ -439,11 +458,14 @@ def analyze_dashboard(screenshot_path, system_key, spec_data):
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
         {"type": "text", "text": prompt}
     ]}]
-    return _call_ai(messages)
+    return _call_ai(messages), prompt
 
 
 def analyze_alerts(screenshot_path, system_key, spec_data):
-    """Analyze alerts screenshot using prompt from prompts/ dir."""
+    """Analyze alerts screenshot using prompt from prompts/ dir.
+
+    Returns (ai_result_dict, prompt_text) tuple.
+    """
     spec_context = _build_system_spec_context(system_key, spec_data)
     cfg = SYSTEMS.get(system_key, {})
     current_date = datetime.datetime.now().strftime("%Y-%m-%d (%A)")
@@ -466,7 +488,7 @@ def analyze_alerts(screenshot_path, system_key, spec_data):
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
         {"type": "text", "text": prompt}
     ]}]
-    return _call_ai(messages)
+    return _call_ai(messages), prompt
 
 
 # ---------------------------------------------------------------------------
@@ -675,6 +697,36 @@ def save_ai_responses(report):
     return str(log_file)
 
 
+def save_analysis_prompt_and_response(log_dir, system_key, analysis_type, timestamp, prompt_text, ai_result):
+    """Save filled-in prompt and AI response to organized log directory.
+
+    Structure mirrors prompts/:
+      logs/dashboard/PROD_20260515_103829_prompt.txt
+      logs/dashboard/PROD_20260515_103829_response.json
+      logs/alerts/DR_20260515_103829_prompt.txt
+      logs/alerts/DR_20260515_103829_response.json
+    """
+    type_dir = log_dir / analysis_type  # logs/dashboard/ or logs/alerts/
+    type_dir.mkdir(parents=True, exist_ok=True)
+
+    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    # Save filled-in prompt
+    prompt_file = type_dir / f"{system_key}_{ts}_prompt.txt"
+    with open(prompt_file, "w", encoding="utf-8") as f:
+        f.write(f"# {analysis_type.upper()} Analysis — {system_key}\n")
+        f.write(f"# Time: {timestamp}\n")
+        f.write("=" * 70 + "\n\n")
+        f.write(prompt_text)
+
+    # Save AI response
+    response_file = type_dir / f"{system_key}_{ts}_response.json"
+    with open(response_file, "w", encoding="utf-8") as f:
+        f.write(json.dumps(ai_result, indent=2, ensure_ascii=False))
+
+    return str(prompt_file), str(response_file)
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -685,6 +737,9 @@ async def run_capture_and_report(all_specs):
     print(f"{'=' * 60}")
     print()
 
+    log_dir = Path(__file__).parent / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+
     # Step 2: Capture + AI per system
     per_system_reports = []
     for key in ["PROD", "DR", "UAT"]:
@@ -692,7 +747,7 @@ async def run_capture_and_report(all_specs):
         print(f"Processing {key}")
         print(f"{'=' * 60}")
         try:
-            capture_result = await capture_all_for_system(key, all_specs.get(key, {}))
+            capture_result = await capture_all_for_system(key, all_specs.get(key, {}), log_dir)
             if capture_result:
                 spec_data = all_specs.get(key, {})
                 report = build_per_system_report(capture_result, spec_data)
