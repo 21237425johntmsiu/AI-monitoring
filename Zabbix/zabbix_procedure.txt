@@ -1,0 +1,360 @@
+# Zabbix Monitoring — Procedure Document
+
+## Overview
+
+Monitors the Zabbix Problem Dashboard and Network Usage charts via Playwright browser automation.
+Captures dashboard screenshots, extracts DOM metrics (severity counts, problem hosts, red hosts),
+runs AI analysis (DashScope qwen3.5-flash), and sends severity reports to DingTalk.
+
+Project path: /home/hermes/Zabbix/
+Cron schedules:
+  - Zabbix Dashboard: 03:00 daily (no_agent=true, deliver=local, timeout=300s)
+  - Zabbix Network Usage: 22:30 daily (no_agent=true, deliver=local, timeout=300s)
+Wrapper scripts:
+  - /root/.hermes/scripts/zabbix_monitor.sh → python3 zabbix_hourly_monitor.py
+  - /root/.hermes/scripts/zabbix_network_usage.sh → python3 zabbix_network_usage.py
+
+## File Inventory
+
+### Core Modules (production)
+
+| File | Purpose |
+|------|---------|
+| config.py | URLs, credentials, thresholds, browser settings, timeouts |
+| zabbix_auth_manager.py | Auth cookie management with 24hr expiry + auto-refresh via Playwright |
+| zabbix_hourly_monitor.py | Main dashboard monitor: capture + DOM analysis + DingTalk send (03:00 cron) |
+| zabbix_network_usage.py | Network bandwidth + MetronetX circuit charts + AI analysis + smart crop (22:30 cron) |
+| ai_analysis.py | DashScope qwen3.5-flash multimodal screenshot analysis |
+| prompt_manager.py | Loads AI prompts from prompts/*.md files |
+| dingtalk_sender.py | DingTalk webhook sender (text + markdown) + /log/ file writer |
+| run_once.py | Single run entry: dashboard + 4 charts + AI analysis + DingTalk |
+| run_monitor_and_alert.py | Continuous loop variant (legacy — cron uses hourly monitor instead) |
+
+### Auth Refresh Scripts
+
+| File | Purpose |
+|------|---------|
+| auth_refresh_service.py | Continuous auth refresh daemon |
+| continuous_auth_refresh.py | Auth refresh variant |
+| daily_auth_refresh.py | Daily auth refresh |
+| setup_daily_refresh.sh | Shell script to set up daily refresh cron |
+| start_auth_service.py / stop_auth_service.py | Service start/stop helpers |
+
+### Data Files
+
+| File | Purpose |
+|------|---------|
+| zabbix_auth_cookies.json | Saved browser cookies + session metadata (24hr expiry) |
+| prompts/zabbix_problems.md | Dashboard problem analysis prompt |
+| prompts/zabbix_severity.md | Severity analysis prompt |
+| prompts/zabbix_graph_analysis.md | Graph/chart analysis prompt |
+
+### Generated Output
+
+| Path | Content |
+|------|---------|
+| media/ | Dashboard screenshots, chart captures, analysis txt |
+| logs/ | Analysis reports: zabbix_analysis_{YYYYMMDD_HHMMSS}.txt, zabbix_net_analysis_{YYYYMMDD_HHMMSS}.txt |
+
+### Stale/Debug Scripts (not production)
+
+debug_*.py, test_*.py, capture_*.py, explore_*.py, check_*.py, human_workflow.txt,
+python_workflow.txt, zabbix_login_task.py, zabbix_complete_login.py, fixed_login_handler.py,
+direct_access_after_login.py, use_saved_zabbix_auth.py, setup_continuous_refresh.py,
+inspect_zabbix_form.py, get_zabbix_dashboard_detail.py, check_dashboard_pages.py,
+check_service_status.py, capture_specific_zabbix_dashboard.py, capture_zabbix_auth.py,
+env.txt, run_once.py (line 500+), run_monitor_and_alert.py (line 500+)
+
+## Architecture
+
+### Dependency Graph
+
+```
+zabbix_hourly_monitor.py
+  ├── zabbix_auth_manager.py
+  │     └── config.py
+  ├── dingtalk_sender.py
+  └── config.py
+
+zabbix_network_usage.py
+  ├── zabbix_auth_manager.py
+  │     └── config.py
+  ├── dingtalk_sender.py
+  ├── ai_analysis.py (analyze_charts_with_ai)
+  └── config.py
+
+run_once.py
+  ├── zabbix_auth_manager.py
+  ├── ai_analysis.py
+  │     └── prompt_manager.py (prompts/*.md)
+  ├── dingtalk_sender.py
+  └── config.py
+```
+
+### Execution Flow — zabbix_hourly_monitor.py (03:00 cron)
+
+1. **Auth**: ZabbixAuthManager.ensure_fresh_auth()
+   - Loads saved cookies from zabbix_auth_cookies.json
+   - Checks if auth is expired (> 24 hours since timestamp)
+   - If expired, launches Playwright, navigates to login page, fills credentials, clicks login
+   - Waits AUTH_WAIT (40s) for full session establishment
+   - Saves fresh cookies + user-agent + session info to zabbix_auth_cookies.json
+
+2. **Capture** (capture_and_analyze()):
+   - Launches headless Chromium, injects auth cookies
+   - Navigates to ZABBIX_DASHBOARD (/zabbix.php?action=dashboard.view&ddreset=1)
+   - Waits networkidle + 5s for SPA render
+   - Takes full-page screenshot → media/zabbix_monitor_{timestamp}.png
+
+3. **DOM Analysis** (analyze_dashboard_data()):
+   - Extracts problem table rows from .problem-table tbody tr
+   - Counts severity indicators: .status-disaster-bg, .status-high-bg, .status-average-bg, .status-warning-bg
+   - Extracts problem hosts from .problem-hosts tbody tr
+   - Extracts red hosts from select option.red
+
+4. **Threshold Evaluation** (THRESHOLDS in zabbix_hourly_monitor.py):
+   - disaster >= 1 → CRITICAL
+   - high >= 3 → WARNING
+   - average >= 5 → WARNING
+   - any problem_hosts → WARNING
+   - any red_hosts → recorded in details
+
+5. **Reporting**:
+   - Generates structured JSON report → media/zabbix_monitor_report_{timestamp}.json
+   - Saves analysis → logs/zabbix_analysis_{YYYYMMDD_HHMMSS}.txt
+   - Sends DingTalk message: "[03:00] Check the Oracle FRA Resources via Zabbix— Severity: {severity}"
+
+### Execution Flow — zabbix_network_usage.py (22:30 cron)
+
+1. **Auth**: Same as hourly monitor via ZabbixAuthManager.ensure_fresh_auth()
+2. **Zabbix Capture**: Opens two chart URLs in sequence:
+   - Host 10333 (Graph 3965): /charts.php?page=1&groupid=0&hostid=10333&graphid=3965&action=showgraph
+   - Host 10328 (Graph 3996): /charts.php?page=1&groupid=0&hostid=10328&graphid=3996&action=showgraph
+   - Each: wait_until=networkidle, timeout=120s, SPA_RENDER_WAIT=25s
+3. **MetronetX Capture** (if METRONETX_USERNAME/PASSWORD set):
+   - New browser context, login to https://metronetx.service.hgcbiz.com/npp/
+   - Circuit 910045973 (Graph 69286): dynamic URL with last-24h window
+   - Circuit 910045974 (Graph 69979): dynamic URL with last-24h window
+   - Each: wait_until=networkidle, timeout=120s, SPA_RENDER_WAIT=25s
+4. **AI Analysis**: All captured screenshots (Zabbix + MetronetX) sent to DashScope qwen3.5-flash
+5. **Screenshot files** (auto-cropped):
+   - Zabbix: DOM-detected chart area (title + graph + legend), ~1900x387px
+   - MetronetX: MRTG graph image, ~598x301px
+   - Crop uses `_get_chart_clip()`: finds chart image via DOM selector, uses Playwright `clip` param
+6. **Severity**: NORMAL if all charts captured, SYSTEM_ERROR if any failed
+7. **Reporting**:
+   - Saves analysis → logs/zabbix_net_analysis_{YYYYMMDD_HHMMSS}.txt (includes AI notes)
+   - Sends DingTalk message: "[22:30] Check the Network Usage — Severity: {severity}"
+
+### Execution Flow — run_once.py (manual/single run)
+
+1. **Auth**: Login and capture fresh cookies (always forces refresh)
+2. **Dashboard capture**: Navigate to ZABBIX_DASHBOARD, screenshot, DOM analysis
+3. **Chart capture**: 4 charts (Host 10302/10303, Graph 3904/3903/3906)
+4. **AI analysis**: Sends dashboard + chart screenshots to DashScope qwen3.5-flash
+5. **Reporting**: Builds combined report, sends DingTalk alert
+
+## Configuration (config.py)
+
+### URLs
+- ZABBIX_HOST: https://zabbix001.sscp.mtr.com.hk
+- ZABBIX_LOGIN: {ZABBIX_HOST}/index.php
+- ZABBIX_DASHBOARD: {ZABBIX_HOST}/zabbix.php?action=dashboard.view&ddreset=1
+
+### Credentials (Environment Variables)
+
+**Zabbix (required, no fallback):**
+- ZABBIX_USERNAME: Login username
+- ZABBIX_PASSWORD: Login password
+
+**MetronetX (optional — if not set, MetronetX graphs are skipped):**
+- METRONETX_USERNAME: Login username (e.g. 96354824)
+- METRONETX_PASSWORD: Login password
+
+**AI analysis:**
+- DASHSCOPE2_API_KEY: DashScope API key (required, raises RuntimeError if not set)
+
+### Auth
+- AUTH_COOKIE_FILE: zabbix_auth_cookies.json
+- AUTH_EXPIRY_SECONDS: 86400 (24 hours)
+- AUTH_WAIT: 40 seconds (post-login wait)
+
+### Browser
+- Headless Chromium, 1920x1080 viewport
+- ignore_https_errors: True
+- --no-sandbox, --disable-setuid-sandbox args
+
+### Timeouts
+- NAVIGATION_TIMEOUT: 120000ms (120s)
+- SPA_RENDER_WAIT: 25 seconds
+
+### Thresholds (config.py — canonical source)
+| Metric | Threshold | Severity |
+|--------|-----------|----------|
+| disaster | >= 1 | CRITICAL |
+| high | >= 3 | WARNING |
+| average | >= 5 | WARNING |
+| warning | >= 10 | WARNING |
+| problem_hosts | any (> 0) | WARNING |
+
+Note: zabbix_hourly_monitor.py defines its own THRESHOLDS dict (lines 34-38) that only
+includes disaster/high/average — missing "warning" (10) and "problem_hosts_any" from config.py.
+The hourly monitor uses its own local thresholds, not the ones from config.py.
+
+## AI Analysis (ai_analysis.py)
+
+- Model: qwen3.5-flash via DashScope (OpenAI-compatible endpoint)
+- API endpoint: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+- API key: DASHSCOPE2_API_KEY (required, raises RuntimeError if not set)
+- Functions:
+  - analyze_dashboard_with_ai(screenshot_path, analysis_type) — single screenshot JSON analysis
+  - analyze_charts_with_ai(chart_screenshots) — multi-chart text analysis (Chinese output)
+  - analyze_multiple_dashboards_with_ai(screenshot_paths, analysis_type) — batch analysis
+  - extract_specific_metric(screenshot_path, metric_name) — targeted metric extraction
+- Prompt loading: prompt_manager (prompts/zabbix_problems.md, zabbix_severity.md, zabbix_graph_analysis.md)
+- Response parsing: Extracts JSON from AI response by finding first { and last }
+
+## DingTalk Sender (dingtalk_sender.py)
+
+- LOG_DIR: /log (system-level, not project-local)
+- Log filename: ding_send_{MM}_{DD}_{HH}.txt (hourly rotation, append mode)
+- Functions:
+  - send_via_webhook(content, at_all, at_mobiles) — plain text message
+  - send_via_webhook_markdown(title, text, at_all, at_mobiles) — markdown message
+  - send_alert_with_analysis(alert_title, file_path) — attaches file content
+  - upload_txt_via_webhook(file_path) — file content as message
+  - send_message(content, method, title, at_all, at_mobiles) — unified dispatcher
+  - send_zabbix_alert(alert_title, file_path, screenshot_path, analysis_result)
+  - send_detailed_report(report_data) — structured report summary
+- Webhook URL: DINGTALK_WEBHOOK_URL env var
+- All senders write to /log/ding_send_*.txt AND call the DingTalk webhook
+
+## Hardcoded DingTalk Message Formats
+
+| Monitor | Time | Message Format |
+|---------|------|----------------|
+| Zabbix Dashboard | 03:00 | `[03:00] Check the Oracle FRA Resources via Zabbix— Severity: {severity}` |
+| Zabbix Network | 22:30 | `[22:30] Check the Network Usage — Severity: {severity}` |
+
+Severity values: NORMAL, WARNING, CRITICAL, SYSTEM_ERROR
+
+## Operational Commands
+
+### Run dashboard monitor once
+```
+cd /home/hermes/Zabbix && python3 zabbix_hourly_monitor.py
+```
+
+### Run network usage monitor once
+```
+cd /home/hermes/Zabbix && python3 zabbix_network_usage.py
+```
+
+### Run full single-run (dashboard + charts + AI)
+```
+cd /home/hermes/Zabbix && python3 run_once.py
+```
+
+### Refresh auth cookies manually
+```
+cd /home/hermes/Zabbix && python3 -c "import asyncio; from zabbix_auth_manager import ZabbixAuthManager; asyncio.run(ZabbixAuthManager().refresh_auth())"
+```
+
+### Check auth validity
+```
+cd /home/hermes/Zabbix && python3 -c "from zabbix_auth_manager import is_zabbix_auth_valid; print(is_zabbix_auth_valid())"
+```
+
+### Media cleanup
+cleanup_media.py at workspace root handles Zabbix/media/ and Zabbix/logs/ with 7-day retention.
+
+## Network Usage Charts
+
+### Zabbix Charts
+
+| Host | Graph ID | Description |
+|------|----------|-------------|
+| 10333 | 3965 | Network Usage — Host 10333 |
+| 10328 | 3996 | Network Usage — Host 10328 |
+
+Note: run_once.py defines a different set of charts (Host 10302/10303, Graph 3904/3903/3906)
+that are separate from the zabbix_network_usage.py chart set.
+
+### MetronetX Circuit Graphs
+
+| Circuit ID | Graph ID | Description |
+|------------|----------|-------------|
+| 910045973 | 69286 | MetronetX Circuit 910045973 |
+| 910045974 | 69979 | MetronetX Circuit 910045974 |
+
+MetronetX URLs use dynamic timestamps: graph_end = now, graph_start = now - 24h.
+Login to https://metronetx.service.hgcbiz.com/npp/ via form-based auth before capturing.
+
+## Cron Wrapper Scripts
+
+### zabbix_monitor.sh (03:00)
+```bash
+#!/bin/bash
+set -a
+source /root/.hermes/.env 2>/dev/null
+source /root/.bashrc 2>/dev/null
+set +a
+cd /home/hermes/Zabbix && python3 zabbix_hourly_monitor.py
+```
+
+### zabbix_network_usage.sh (22:30)
+```bash
+#!/bin/bash
+set -a
+source /root/.hermes/.env 2>/dev/null
+source /root/.bashrc 2>/dev/null
+set +a
+cd /home/hermes/Zabbix && python3 zabbix_network_usage.py
+```
+
+Both scripts source /root/.hermes/.env for credentials and /root/.bashrc for additional env vars.
+
+## Known Issues / Pitfalls
+
+1. **Duplicate THRESHOLDS**: zabbix_hourly_monitor.py defines its own THRESHOLDS dict
+   (lines 34-38) that only includes disaster/high/average. It is missing "warning" (10)
+   and "problem_hosts_any" which exist in config.py. Should import from config instead.
+
+2. **Stale debug scripts**: Zabbix directory contains many non-production files
+   (debug_*.py, test_*.py, capture_*.py, explore_*.py, check_*.py, etc.) with
+   hardcoded credentials, bare except: blocks, and outdated paths.
+
+3. **run_monitor_and_alert.py is legacy**: Uses time.sleep() (sync) instead of
+   asyncio.sleep() in wait_until_next_hour_interval(). Loads DASHSCOPE_API_KEY (not
+   DASHSCOPE2_API_KEY) and uses dotenv from env.txt. This file is NOT used by cron.
+
+4. **run_once.py is very large** (791 lines) with significant code duplication vs
+   zabbix_hourly_monitor.py. Both define extract_metrics(), analyze_dashboard_image_components(),
+   and process_all_dashboards() with near-identical implementations.
+
+5. **dingtalk_sender.py LOG_DIR**: Uses /log (system-level) instead of project-local logs/.
+   This is consistent across all monitor projects but means DingTalk send logs are
+   centralized rather than per-project.
+
+6. **requests.post() lacks timeout=**: dingtalk_sender.py line 40 — requests.post(WEBHOOK_URL, json=payload)
+   has no timeout parameter. Could hang indefinitely if webhook endpoint is unreachable.
+
+7. **zabbix_hourly_monitor.py does NOT use AI analysis**: Unlike run_once.py which sends
+   screenshots to DashScope for AI analysis, the hourly monitor (used by cron) only does
+   DOM-based extraction. The AI analysis pipeline (ai_analysis.py, prompt_manager.py) is
+   only exercised by run_once.py and zabbix_network_usage.py.
+
+8. **MetronetX login selector fallback**: _metronetx_login() tries multiple common
+   username/password/submit selectors in sequence. If the MetronetX login page uses
+   non-standard field names, the login may fail silently. First run should verify
+   the login works correctly.
+
+9. **Auth refresh scripts overlap**: auth_refresh_service.py, continuous_auth_refresh.py,
+   and daily_auth_refresh.py all serve similar purposes. Only ZabbixAuthManager.ensure_fresh_auth()
+   is used by the production monitors.
+
+10. **Self-signed HTTPS**: Zabbix uses self-signed certificates. All Playwright contexts
+   use ignore_https_errors=True.
+
+11. **SPA render wait**: SPA_RENDER_WAIT=25s is conservative. May need adjustment if
+    Zabbix server performance changes.

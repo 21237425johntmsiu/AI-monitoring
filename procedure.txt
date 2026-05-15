@@ -2,8 +2,8 @@
 
 ## Overview
 
-This project runs automated monitoring for MTR SSCP infrastructure across four systems:
-3PAR storage, Zabbix, Prometheus (K8s), and Kibana (batch jobs/CPP payments).
+This project runs automated monitoring for MTR SSCP infrastructure across five systems:
+3PAR storage, Zabbix, Prometheus (K8s), Kibana (batch jobs/CPP payments), and Grafana (K8s computer resources).
 Each monitor captures data (via Playwright browser automation or REST API), runs AI analysis,
 and sends a severity report to DingTalk group via webhook.
 
@@ -12,7 +12,7 @@ DingTalk bot: /home/hermes/dingtalk-bot/ (Fora bot, group @mention only)
 Cron scripts: /root/.hermes/scripts/{3par,kibana,prometheus,zabbix}_monitor.sh
 Cron env: /root/.hermes/.env
 Logs: /home/hermes/logs/{3par,prometheus,zabbix,kibana}_monitor.log
-DingTalk send logs: /log/ding_send_{MM}_{DD}_{HH}.txt
+DingTalk send logs: /log/ding_send_{MM}_{DD}_{HH}.txt (hourly rotation, all monitors)
 
 ## Architecture
 
@@ -28,12 +28,16 @@ Each sub-project lives under /home/hermes/{3par,Zabbix,prometheus,Kibana}/ with 
   prompt_manager.py   — Loads AI prompts from prompts/*.md files
   *_token_manager.py  — Session/cookie management with auto-refresh
 
+Note: 3PAR run_once.py covers all 3 systems (PROD/DR/UAT) in a single execution.
+Kibana has dedicated entry points: run_batch_job_monitor.py and run_cpp_payment_monitor.py.
+
 ### Scheduling
 
 Hermes cron jobs (no_agent=true, deliver=local, timeout=300s):
   Zabbix     — 03:00 daily  → runs zabbix_hourly_monitor.py (single run via cron wrapper)
   Zabbix Net — 22:30 daily  → runs zabbix_network_usage.py (single run via cron wrapper)
   Prometheus — 04:30 daily  → runs run_once.py --dingtalk (single run via cron wrapper)
+  Grafana    — 04:30 daily  → runs run_once.py (single run via cron wrapper)
   Kibana 04:00 — 04:00 daily  → runs run_once.py --choice 1 (Batch Job Status, sscp_job_monitoring)
   Kibana 06:00 — 06:00 daily  → runs run_once.py --choice 2 (CPP Payment, sscp_dashboard)
   3PAR       — 06:00 daily  → runs run_once.py (single run via cron wrapper)
@@ -80,6 +84,7 @@ DingTalk message formats (hardcoded in each sender):
   Zabbix:     "[03:00] Check the Oracle FRA Resources via Zabbix— Severity: {severity}"
   Zabbix Net: "[22:30] Check the Network Usage — Severity: {severity}"
   Prometheus: "[04:30] Check the K8s Status via Prometheus — Severity: {severity}"
+  Grafana:    "[04:30] Check the Computer Resources via Grafana —— Severity: {severity}"
   Kibana:     "[04:00] Check the Batch Job Status — Severity: {severity}" (choice 1, sscp_job_monitoring)
               "[06:00] Confirm CPP Payment Success — Severity: {severity}" (choice 2, sscp_dashboard)
   3PAR:       "[06:00] Check 3PAR Status — Severity: {severity}"
@@ -88,23 +93,28 @@ All senders write to /log/ding_send_{MM}_{DD}_{HH}.txt AND call the DingTalk web
 
 ## AI Response Logging
 
-All 4 platform monitors save AI/analysis responses to project logs/ directory after each run:
+All 5 platform monitors save AI/analysis responses to project logs/ directory after each run:
   - Zabbix:     Zabbix/logs/zabbix_analysis_{YYYYMMDD_HHMMSS}.txt
   - Zabbix Net: Zabbix/logs/zabbix_net_analysis_{YYYYMMDD_HHMMSS}.txt
   - Prometheus: prometheus/logs/prometheus_ai_analysis_{YYYYMMDD_HHMMSS}.txt
   - Kibana:     Kibana/logs/ai_analysis_{YYYYMMDD_HHMMSS}.txt
   - 3PAR:       3par/logs/3par_ai_analysis_{YYYYMMDD_HHMMSS}.txt
+  - Grafana:    Grafana/logs/grafana_analysis_{YYYYMMDD_HHMMSS}.txt
 
 Each file contains: timestamp, severity, AI analysis notes, metrics, and abnormality messages.
 
 ## Authentication Details
 
 ### 3PAR (threepar_token_manager.py)
-  - Login URL: https://10.252.224.67:8443/#/login
+  - Covers 3 systems: PROD, DR, UAT
+    PROD: https://10.252.224.67:8443 (HQSSSCP3PAR01, system_id: 2FF70002AC02298A)
+    DR:   https://10.247.64.46:8443 (TWDSSCP3PAR01, system_id auto-discovered)
+    UAT:  https://10.247.64.92:8443 (TWDSSCP3PAR02, system_id auto-discovered)
   - Username: opropr (env: THREEPAR_USERNAME)
   - Password: env THREEPAR_PASSWORD (required, no fallback)
   - Session expires after 8 hours
-  - Session file: 3par/threepar_session.json
+  - Session files: 3par/threepar_session.json (PROD), threepar_session_dr.json (DR), threepar_session_uat.json (UAT)
+  - run_once.py captures all 3 systems in a single execution (spec + dashboard + alerts)
 
 ### Zabbix (zabbix_auth_manager.py)
   - Login URL: https://zabbix001.sscp.mtr.com.hk/index.php
@@ -118,11 +128,26 @@ Each file contains: timestamp, severity, AI analysis notes, metrics, and abnorma
   - No browser automation — pure REST API calls
   - SSL verification disabled (VERIFY_SSL = False)
 
-### Kibana (kibana_token_manager.py)
+### Kibana (config.py)
   - Login URL: https://kibana001.sscp.mtr.com.hk/login.php
   - Username: aliops1 (env: KIBANA_USERNAME)
   - Password: env KIBANA_PASSWORD (fallback: "Kibana001" — PITFALL: hardcoded default!)
   - Token file: Kibana/kibana_auth_tokens.json
+  - DASHSCOPE2_API_KEY loaded from ~/.bashrc as source of truth, fallback to env var
+  - Two dashboards: sscp_job_monitoring (Batch Jobs, render_wait=15s), sscp_dashboard (CPP Payment, render_wait=300s)
+  - Dedicated entry points: run_batch_job_monitor.py (choice 1), run_cpp_payment_monitor.py (choice 2), run_once.py (auto-detect by hour or --choice flag)
+  - Config also defines: LOG_FILENAME_FMT (hourly rotation), MEDIA_RETENTION_DAYS (1 day), DINGTALK_WEBHOOK_URL
+
+### Grafana (grafana_auth_manager.py)
+  - Login URL: https://grafana001.sscp.mtr.com.hk/login
+  - Username: aliops4 (env: GRAFANA_USERNAME)
+  - Password: env GRAFANA_PASSWORD (required, no fallback)
+  - Session expires after 24 hours (AUTH_EXPIRY_SECONDS)
+  - Cookie file: Grafana/grafana_auth_cookies.json
+  - Dashboard: Kubernetes / Compute Resources / Namespace (Pods)
+  - Dashboard URL: /d/85a562078cdf77779eaa1add43ccec1e/kubernetes-compute-resources-namespace-pods?orgId=1&from=now-24h&to=now
+  - Grafana version: v6.4.2
+  - No AI analysis — viewport-based chart capture with scroll navigation
 
 ## Thresholds
 
@@ -151,13 +176,28 @@ Each file contains: timestamp, severity, AI analysis notes, metrics, and abnorma
   - failed_jobs > 50 → CRITICAL
   - timeout_jobs > 5 → CRITICAL
   - not_execute_on_time > 0 → CRITICAL
+  - success_count_drop > 1000 → CRITICAL (detects significant drop in successful job count)
+
+### Zabbix Network Usage (zabbix_network_usage.py)
+  - Captures bandwidth charts for Host 10333 (Graph 3965)
+  - Severity: NORMAL or SYSTEM_ERROR (based on chart capture success)
+  - No AI analysis — DOM-based chart extraction only
+
+### Grafana (config.py)
+  - capture_error_any: True → Any chart capture failure = SYSTEM_ERROR
+  - Captures 4 viewports: CPU Usage, Memory Usage, Network Bandwidth, Packet Drops
+  - AI analysis via DashScope qwen3.5-flash on each screenshot (multimodal)
+  - Prompts loaded from prompts/grafana_analysis.md
+  - Dashboard covers namespace: sscp-prod
+  - Grafana v6.4.2 lazy-renders charts after scroll → network panels need 8s render_wait
 
 ## AI Analysis
 
 All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
   - API endpoint: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
-  - API key: env DASHSCOPE2_API_KEY (3PAR, Zabbix) or DASHSCOPE_API_KEY (Prometheus)
-  - Analysis types: screenshot (multimodal) for 3PAR/Kibana/Zabbix, text (JSON data) for Prometheus
+  - API key: env DASHSCOPE2_API_KEY (3PAR, Zabbix, Kibana) or DASHSCOPE_API_KEY (Prometheus)
+  - Kibana: DASHSCOPE2_API_KEY loaded from ~/.bashrc as source of truth, fallback to env
+  - Analysis types: screenshot (multimodal) for 3PAR/Kibana/Zabbix/Grafana, text (JSON data) for Prometheus
   - Prompt files: stored in prompts/ subdirectory, loaded via prompt_manager.py
   - Fallback: if AI fails, fall back to DOM-extracted metrics
 
@@ -165,16 +205,19 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
 
   /home/hermes/
   ├── 3par/
-  │   ├── config.py              # 3PAR URLs, credentials, thresholds
-  │   ├── threepar_token_manager.py  # Session management (8hr expiry)
-  │   ├── threepar_monitor.py    # Dashboard + alerts capture + AI analysis
+  │   ├── config.py              # 3PAR URLs, credentials, thresholds (PROD/DR/UAT)
+  │   ├── threepar_token_manager.py  # Session management (8hr expiry, 3 systems)
+  │   ├── threepar_monitor.py    # Legacy dashboard + alerts capture (single system)
   │   ├── ai_analysis.py         # DashScope screenshot analysis + system spec context
   │   ├── prompt_manager.py      # Load prompts + get_system_spec_context()
   │   ├── dingtalk_sender.py     # Webhook sender + log writer
-  │   ├── run_once.py            # Single run (used by cron)
-  │   ├── fetch_system_spec.py   # System specification fetcher (REST API)
+  │   ├── run_once.py            # Unified single run: all 3 systems (PROD+DR+UAT)
+  │   ├── fetch_system_spec.py   # System specification fetcher (REST API, 3 systems)
   │   ├── system_spec.json       # Structured system spec data
   │   ├── system_spec.txt        # Human-readable system spec
+  │   ├── threepar_session.json  # PROD session cookies
+  │   ├── threepar_session_dr.json  # DR session cookies
+  │   ├── threepar_session_uat.json # UAT session cookies
   │   ├── prompts/               # AI prompt templates (dashboard, alerts)
   │   ├── media/                 # Screenshots
   │   └── logs/                  # AI analysis reports
@@ -183,6 +226,7 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
   │   ├── config.py              # Zabbix URLs, credentials, thresholds
   │   ├── zabbix_auth_manager.py # Auth cookie management (24hr expiry)
   │   ├── zabbix_hourly_monitor.py  # Main monitor: capture + analyze + send
+  │   ├── zabbix_network_usage.py   # Network bandwidth chart capture (22:30 cron)
   │   ├── ai_analysis.py         # DashScope analysis (shared with root-level)
   │   ├── prompt_manager.py      # Prompt loading
   │   ├── dingtalk_sender.py     # Webhook sender (more functions than 3PAR version)
@@ -211,13 +255,27 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
   │   ├── config.py              # Kibana URLs, dashboards, credentials, thresholds
   │   ├── kibana_token_manager.py # Token management
   │   ├── kibana_monitor.py      # Core logic: login, capture, analyze, report, send
-  │   ├── ai_analysis.py         # DashScope screenshot analysis
+  │   ├── ai_analysis.py         # DashScope screenshot analysis (DASHSCOPE2_API_KEY from ~/.bashrc)
   │   ├── prompt_manager.py      # Prompt loading
   │   ├── dingtalk_sender.py     # Webhook + markdown sender
   │   ├── run_monitor_and_alert.py  # Continuous loop variant
-  │   ├── run_once.py            # Single run (used by cron)
+  │   ├── run_once.py            # Single run (auto-detect by hour or --choice flag)
+  │   ├── run_batch_job_monitor.py  # Dedicated: Batch Job Status (choice 1)
+  │   ├── run_cpp_payment_monitor.py # Dedicated: CPP Payment (choice 2)
   │   ├── media/                 # Screenshots + analysis output
   │   └── logs/                  # Report logs
+  │
+  ├── Grafana/
+  │   ├── config.py              # Grafana URLs, dashboard, credentials, thresholds
+  │   ├── grafana_auth_manager.py # Auth cookie management (24hr expiry)
+  │   ├── run_once.py            # Single run: login, capture 4 viewports, AI analysis, send
+  │   ├── ai_analysis.py         # DashScope multimodal screenshot analysis (qwen3.5-flash)
+  │   ├── prompt_manager.py      # Load prompts from prompts/grafana_analysis.md
+  │   ├── dingtalk_sender.py     # Webhook sender + log writer
+  │   ├── grafana_auth_cookies.json # Session cookies
+  │   ├── media/                 # Screenshots
+  │   ├── logs/                  # AI analysis reports (detailed per-screenshot analysis)
+  │   └── prompts/               # grafana_analysis.md — AI prompt for screenshot analysis
   │
   ├── logs/                      # Monitor log files
   │   ├── 3par_monitor.log
@@ -232,14 +290,22 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
 ## Operational Procedures
 
 ### Starting Monitors (Continuous Mode)
-  cd /home/hermes/3par && python3 run_monitor_and_alert.py > /home/hermes/logs/3par_monitor.log 2>&1 &
+  # 3PAR: no continuous mode — use cron-based run_once.py for all 3 systems
+  cd /home/hermes/Zabbix && python3 run_monitor_and_alert.py > /home/hermes/logs/zabbix_monitor.log 2>&1 &
   cd /home/hermes/prometheus && python3 run_monitor.py --mode continuous --interval 1hour > /home/hermes/logs/prometheus_monitor.log 2>&1 &
+  cd /home/hermes/Kibana && python3 run_monitor_and_alert.py > /home/hermes/logs/kibana_monitor.log 2>&1 &
 
 ### Single Run (Manual Test)
-  cd /home/hermes/3par && python3 run_once.py
+  cd /home/hermes/3par && python3 run_once.py              # All 3 systems (PROD+DR+UAT)
   cd /home/hermes/prometheus && python3 run_once.py --dingtalk
-  cd /home/hermes/Kibana && python3 run_once.py
+  cd /home/hermes/Grafana && python3 run_once.py            # 4 chart viewports
+  cd /home/hermes/Kibana && python3 run_once.py            # Auto-detect by hour
+  cd /home/hermes/Kibana && python3 run_once.py --choice 1 # Batch Job Status
+  cd /home/hermes/Kibana && python3 run_once.py --choice 2 # CPP Payment
+  cd /home/hermes/Kibana && python3 run_batch_job_monitor.py  # Dedicated entry
+  cd /home/hermes/Kibana && python3 run_cpp_payment_monitor.py # Dedicated entry
   cd /home/hermes/Zabbix && python3 zabbix_hourly_monitor.py
+  cd /home/hermes/Zabbix && python3 zabbix_network_usage.py    # Network charts
 
 ### Check Status
   bash /home/hermes/monitor_status.sh
@@ -251,6 +317,7 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
   cd /home/hermes/3par && python3 -c "import asyncio; from threepar_token_manager import refresh_threepar_session; asyncio.run(refresh_threepar_session())"
   cd /home/hermes/Zabbix && python3 -c "import asyncio; from zabbix_auth_manager import ZabbixAuthManager; asyncio.run(ZabbixAuthManager().refresh_auth())"
   cd /home/hermes/Kibana && python3 -c "import asyncio; from kibana_monitor import login_and_capture_tokens; asyncio.run(login_and_capture_tokens())"
+  cd /home/hermes/Grafana && python3 -c "import asyncio; from grafana_auth_manager import refresh_grafana_session; asyncio.run(refresh_grafana_session())"
 
 ### Cron Job Management
   Hermes CLI: /cron  (list, create, update, pause, resume, remove)
@@ -267,15 +334,41 @@ All monitors use DashScope (Alibaba Cloud) qwen3.5-flash model:
    are near-identical across 3PAR, Zabbix, Kibana. Each project maintains its own copy.
 
 4. run_monitor_and_alert.py and run_once.py within each project are ~90% duplicate code.
+   Kibana also has run_batch_job_monitor.py and run_cpp_payment_monitor.py with similar duplication.
 
 5. Zabbix has many stale debug/exploration scripts (debug_*.py, test_*.py, capture_*.py,
-   explore_*.py, check_*.py) that contain hardcoded credentials and reference old paths.
+   explore_*.py, check_*.py, zabbix_login_task.py, etc.) that contain hardcoded credentials
+   and reference old paths. Several contain bare "except:" blocks (not production code).
 
-6. requests.post() calls in dingtalk senders lack explicit timeout= parameter.
+6. requests.post() calls in ALL dingtalk senders lack explicit timeout= parameter.
+   Affected files: 3par/dingtalk_sender.py, Zabbix/dingtalk_sender.py, Kibana/dingtalk_sender.py,
+   prometheus/dingtalk_send.py
 
-7. 3PAR run_monitor_and_alert.py uses bare "except:" which catches KeyboardInterrupt.
+7. zabbix_hourly_monitor.py defines its own THRESHOLDS dict (lines 34-38) that only includes
+   disaster/high/average — missing "warning" (10) and "problem_hosts_any" from config.py.
+   Should import from config instead of duplicating.
 
 8. Prometheus run_monitor.py uses time.sleep() in async context (wait_until_next_quarter_*).
+
+9. Kibana ai_analysis.py loads DASHSCOPE2_API_KEY from ~/.bashrc via regex parsing as
+   source of truth, falling back to env var. This is inconsistent with other monitors
+   that only use env vars.
+
+10. 3PAR threepar_monitor.py is a legacy single-system file. The active monitor is
+    run_once.py which handles all 3 systems (PROD/DR/UAT) in one execution.
+
+11. Grafana v6.4.2 is a very old version (2019). It lacks modern panel rendering APIs,
+    so the monitor uses viewport-based screenshots with scroll navigation instead of
+    individual panel image exports. Dashboard uses react-grid-layout with nested elements.
+
+12. Grafana run_once.py captures 4 viewport screenshots (not 6 individual panels).
+    The "6 charts" the user requested are consolidated into 4 viewports:
+    CPU Usage, Memory Usage, Network Bandwidth (Receive+Transmit), Packet Drops (Received+Transmitted).
+
+13. Grafana ai_analysis.py loads DASHSCOPE2_API_KEY at module load time (global).
+    If the env var changes after import, the client won't pick it up.
+    The ai_analysis module checks for empty string at init time — ensure the key is
+    available before running the monitor.
 
 ## Environment Variables
 
@@ -283,9 +376,13 @@ Required (must be set in /root/.hermes/.env):
   THREEPAR_PASSWORD       — 3PAR storage password
   ZABBIX_USERNAME          — Zabbix login username
   ZABBIX_PASSWORD          — Zabbix login password
+  GRAFANA_USERNAME         — Grafana login username (default: aliops4)
+  GRAFANA_PASSWORD         — Grafana login password
   DINGTALK_WEBHOOK_URL     — DingTalk group webhook URL
-  DASHSCOPE2_API_KEY       — DashScope AI API key (3PAR, Zabbix)
+  DASHSCOPE2_API_KEY       — DashScope AI API key (3PAR, Zabbix, Kibana)
   DASHSCOPE_API_KEY        — DashScope AI API key (Prometheus)
+
+Note: Kibana ai_analysis.py loads DASHSCOPE2_API_KEY from ~/.bashrc as primary source.
 
 Optional (have defaults):
   THREEPAR_USERNAME        — Default: opropr
