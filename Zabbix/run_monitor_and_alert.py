@@ -528,6 +528,7 @@ async def process_all_dashboards():
                         "error": str(e),
                         "dom_analysis": {"severity": "UNKNOWN", "values": {}},
                         "timestamp": datetime.datetime.now().strftime("%Y%m%d_%H%M%S"),
+                        "screenshot_path": None,
                         "dashboard_config": dashboard_config,
                     }
                 finally:
@@ -536,263 +537,166 @@ async def process_all_dashboards():
         finally:
             await browser.close()
 
-    print("\n[3/3] Running AI analysis on all dashboards...")
-    reports = {}
-
-    for dashboard_key, data in dashboard_data.items():
-        if "error" in data:
-            reports[dashboard_key] = {
-                "status": "ERROR",
-                "error": data["error"],
-                "timestamp": data["timestamp"],
-                "severity": "SYSTEM_ERROR",
-                "dashboard_name": data["dashboard_config"]["name"],
-                "report_title": data["dashboard_config"].get("report_title", "Zabbix Monitor Report"),
-            }
-            continue
-
-        screenshot_path = data["screenshot_path"]
-        dom_analysis = data["dom_analysis"]
-        ts = data["timestamp"]
-        dashboard_config = data["dashboard_config"]
-
-        print(f"  Analyzing {dashboard_config['name']}...")
-        ai_result = await asyncio.to_thread(analyze_dashboard_with_ai, screenshot_path, analysis_type="standard")
-        print(f"   AI result: severity={ai_result.get('severity', 'UNKNOWN')}")
-
-        analysis = {
-            "timestamp": datetime.datetime.now().isoformat(),
-            "values": ai_result if "error" not in ai_result else dom_analysis.get("values", {}),
-            "abnormalities": dom_analysis.get("abnormalities", []),
-            "severity": ai_result.get("severity", dom_analysis.get("severity", "UNKNOWN")),
-            "ai_notes": ai_result.get("notes", ""),
-            "dashboard_key": dashboard_key,
-            "dashboard_name": dashboard_config["name"],
-            "report_title": dashboard_config.get("report_title", "Zabbix Monitor Report"),
-        }
-        if "error" in ai_result:
-            analysis["ai_error"] = ai_result["error"]
-
-        if "abnormalities" in ai_result and isinstance(ai_result["abnormalities"], list):
-            for msg in ai_result["abnormalities"]:
-                analysis["abnormalities"].append({
-                    "type": "AI_DETECTED",
-                    "value": 0,
-                    "threshold": 0,
-                    "message": msg,
-                })
-
-        reports[dashboard_key] = build_report(ts, analysis, screenshot_path)
-
-    return reports
+    return dashboard_data
 
 
-def build_report(timestamp, analysis, screenshot_path):
-    """Build formatted report dict for Zabbix monitoring."""
-    values = analysis.get("values", {})
-    abnormalities = analysis.get("abnormalities", [])
+def build_report(dashboard_data):
+    """Build combined report from all dashboard data."""
+    highest_severity = "NORMAL"
+    severity_order = ["NORMAL", "WARNING", "AVERAGE", "HIGH", "DISASTER", "SYSTEM_ERROR", "UNKNOWN"]
 
-    problem_hosts = values.get("problem_hosts", [])
-    if isinstance(problem_hosts, list):
-        problem_hosts_display = problem_hosts
-    else:
-        problem_hosts_display = [problem_hosts] if problem_hosts else []
+    combined_metrics = {}
+    combined_abnormalities = []
+
+    for key, data in dashboard_data.items():
+        dom = data.get("dom_analysis", {})
+        severity = dom.get("severity", "UNKNOWN")
+
+        if severity_order.index(severity) > severity_order.index(highest_severity):
+            highest_severity = severity
+
+        values = dom.get("values", {})
+        abnormalities = dom.get("abnormalities", [])
+
+        combined_metrics[key] = values
+        combined_abnormalities.extend(abnormalities)
 
     report = {
-        "timestamp": timestamp,
-        "datetime": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
-        "dashboard_name": analysis.get("dashboard_name", "Zabbix Dashboard"),
-        "report_title": analysis.get("report_title", "Zabbix Monitor Report"),
-        "severity": analysis.get("severity", "UNKNOWN"),
-        "metrics": {
-            "disaster_count": values.get("disaster_count", 0),
-            "high_count": values.get("high_count", 0),
-            "average_count": values.get("average_count", 0),
-            "warning_count": values.get("warning_count", 0),
-            "total_problems": values.get("total_problems", 0),
-            "problem_hosts": problem_hosts_display,
-            "red_hosts": values.get("red_hosts", []),
-            "total_abnormal": values.get("total_abnormal", 0),
-        },
-        "abnormality_messages": [a.get("message", str(a)) for a in abnormalities],
-        "ai_notes": analysis.get("ai_notes", ""),
-        "screenshot_path": screenshot_path,
+        "report_title": "Zabbix Monitor Report",
+        "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
+        "severity": highest_severity,
+        "metrics": combined_metrics,
+        "abnormalities": combined_abnormalities,
+        "abnormality_messages": [a.get("message", "") for a in combined_abnormalities],
+        "dashboards": {k: {
+            "screenshot": d.get("screenshot_path"),
+        } for k, d in dashboard_data.items()},
     }
-
-    if "ai_error" in analysis:
-        report["ai_error"] = analysis["ai_error"]
 
     return report
 
 
-def send_dingtalk(report):
-    """Send report to DingTalk with Zabbix-specific formatting."""
-    print("\n" + "=" * 60)
-    print("STEP 3: Sending to DingTalk...")
-    print("=" * 60)
+def send_dingtalk_alert(report):
+    """Send alert to DingTalk and save to log."""
+    severity = report["severity"]
+    message = f"[03:00] Check the Oracle FRA Resources via Zabbix— Severity: {severity}"
 
-    emoji_map = {
-        "DISASTER": "🔴",
-        "HIGH": "🟠",
-        "AVERAGE": "🟡",
-        "WARNING": "⚠️",
-        "NORMAL": "✅",
-        "SYSTEM_ERROR": "❌",
-        "UNKNOWN": "❓",
-    }
-    emoji = emoji_map.get(report.get("severity", "UNKNOWN"), "❓")
-    severity = report.get("severity", "UNKNOWN")
-    report_title = report.get("report_title", "Zabbix Monitor Report")
+    if report["abnormalities"]:
+        message += "\n\n" + "\n".join(report["abnormality_messages"][:5])
 
-    msg_lines = [
-        f"[{emoji}] {report_title}",
-        f"Time: {report.get('datetime', 'N/A')}",
-        f"Dashboard: {report.get('dashboard_name', 'N/A')}",
-        f"Severity: {severity}",
-        "",
-    ]
-
-    metrics = report.get("metrics", {})
-    if metrics:
-        msg_lines.append("Key Metrics:")
-        msg_lines.append(f"  - Disaster: {metrics.get('disaster_count', 0)}")
-        msg_lines.append(f"  - High: {metrics.get('high_count', 0)}")
-        msg_lines.append(f"  - Average: {metrics.get('average_count', 0)}")
-        msg_lines.append(f"  - Warning: {metrics.get('warning_count', 0)}")
-        msg_lines.append(f"  - Total Problems: {metrics.get('total_problems', 0)}")
-        msg_lines.append(f"  - Total Abnormal: {metrics.get('total_abnormal', 0)}")
-
-        problem_hosts = metrics.get("problem_hosts", [])
-        if problem_hosts:
-            host_list = ", ".join(problem_hosts[:10])
-            if len(problem_hosts) > 10:
-                host_list += f"... (+{len(problem_hosts) - 10} more)"
-            msg_lines.append(f"  - Problem Hosts ({len(problem_hosts)}): {host_list}")
-
-        red_hosts = metrics.get("red_hosts", [])
-        if red_hosts:
-            host_list = ", ".join(red_hosts[:10])
-            if len(red_hosts) > 10:
-                host_list += f"... (+{len(red_hosts) - 10} more)"
-            msg_lines.append(f"  - Red Hosts ({len(red_hosts)}): {host_list}")
-
-        msg_lines.append("")
-
-    abnormalities = report.get("abnormality_messages", [])
-    if abnormalities:
-        msg_lines.append("Abnormal Situations Detected:")
-        for alert in abnormalities:
-            msg_lines.append(f"  -> {alert}")
-        msg_lines.append("")
-    else:
-        msg_lines.append("No abnormalities detected - All systems operating normally.")
-        msg_lines.append("")
-
-    ai_notes = report.get("ai_notes", "")
-    if ai_notes:
-        msg_lines.append(f"AI Analysis: {ai_notes}")
-        msg_lines.append("")
-
-    msg_lines.extend([
-        f"Screenshot: {os.path.basename(report.get('screenshot_path', ''))}",
-        "---",
-        "Generated by Zabbix Automated Monitor (AI-powered)",
-    ])
-
-    message_content = "\n".join(msg_lines)
-
-    result = send_via_webhook(message_content, at_all=False)
-    print(f"DingTalk response: {json.dumps(result, ensure_ascii=False)}")
-
+    result = send_via_webhook(message)
+    print(f"\nDingTalk sent: {result}")
     return result
 
 
+def save_ai_responses(report, ai_results):
+    """Save AI analysis responses to logs/ directory."""
+    log_dir = Path(__file__).parent / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+
+    now = datetime.datetime.now()
+    log_file = log_dir / f"zabbix_analysis_{now:%Y%m%d_%H%M%S}.txt"
+
+    lines = [
+        "=" * 60,
+        "Zabbix Monitor Report",
+        f"Time: {report.get('timestamp', 'N/A')}",
+        f"Severity: {report.get('severity', 'UNKNOWN')}",
+        "=" * 60,
+    ]
+
+    for dash_name, metrics in report.get("metrics", {}).items():
+        lines.append(f"\n{dash_name} Metrics:")
+        for k, v in metrics.items():
+            lines.append(f"  {k}: {v}")
+
+    abns = report.get("abnormalities", [])
+    if abns:
+        lines.append("\nAbnormalities:")
+        for a in abns:
+            lines.append(f"  - [{a.get('type', '')}] {a.get('message', '')}")
+    else:
+        lines.append("\nNo abnormalities detected.\n")
+
+    if ai_results:
+        lines.append("\nAI Analysis:")
+        for name, result in ai_results.items():
+            lines.append(f"\n  [{name}]:")
+            if isinstance(result, str):
+                lines.append(f"    {result}")
+            else:
+                for k, v in result.items():
+                    lines.append(f"    {k}: {v}")
+        lines.append("")
+
+    with open(log_file, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+    print(f"Report saved to {log_file}")
+    return str(log_file)
+
+
+async def run_monitor_cycle():
+    """Run a single monitoring cycle."""
+    # Step 1: Login
+    success, url = await login_and_capture_auth()
+    if not success:
+        print("Login failed. Skipping this cycle.")
+        return None
+
+    # Step 2: Capture dashboards
+    dashboard_data = await process_all_dashboards()
+
+    # Step 3: AI analysis
+    ai_results = {}
+    for key, data in dashboard_data.items():
+        if data.get("screenshot_path"):
+            print(f"\n[3/4] AI analysis for {key}...")
+            try:
+                ai_result = analyze_dashboard_with_ai(data["screenshot_path"], "zabbix_problems")
+                ai_results[key] = ai_result
+                print(f"  AI analysis complete for {key}")
+            except Exception as e:
+                print(f"  AI analysis failed for {key}: {e}")
+                ai_results[key] = {"error": str(e)}
+
+    # Step 4: Report & send
+    print("\n[4/4] Building report and sending alert...")
+    report = build_report(dashboard_data)
+    save_ai_responses(report, ai_results)
+    send_dingtalk_alert(report)
+
+    # Cleanup old media
+    try:
+        cleanup_old_media_files(MEDIA_DIR, days_to_keep=1)
+    except Exception as e:
+        print(f"  Warning: Cleanup failed: {e}")
+
+    return report
+
+
 async def main():
-    print("=" * 60)
-    print("ZABBIX DASHBOARD MONITOR + DINGTALK ALERT - Continuous Operation (Ctrl+C to stop)")
-    print("=" * 60)
-    print(f"Start time: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print(f"Monitoring dashboards: {[DASHBOARDS[key]['name'] for key in DASHBOARDS]}")
+    print("Starting Zabbix Monitor (Continuous Mode)...")
+    print("Press Ctrl+C to stop.")
 
-    iteration = 0
     while True:
-        iteration += 1
-        print(f"\n{'=' * 60}")
-        print(f"REPORT {iteration} - {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-        print(f"{'=' * 60}")
-
         try:
-            success, url = await login_and_capture_auth()
-            if not success:
-                print("Login failed, skipping this cycle")
-                error_report = {
-                    "status": "ERROR",
-                    "severity": "SYSTEM_ERROR",
-                    "datetime": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
-                    "error": f"Login to Zabbix failed: {url}",
-                    "dashboard_name": "Zabbix Login",
-                    "report_title": "Zabbix Login Failure Alert",
-                    "metrics": {},
-                    "abnormality_messages": [f"Authentication failed: {url}"],
-                }
-                send_dingtalk(error_report)
-                continue
+            report = await run_monitor_cycle()
+            if report:
+                print(f"\nCycle complete - Severity: {report['severity']}")
+            else:
+                print("\nCycle skipped due to login failure.")
 
-            reports = await process_all_dashboards()
-
-            for dashboard_key, report in reports.items():
-                if report and report.get("status") != "ERROR":
-                    result = send_dingtalk(report)
-                    print(f"Report {iteration} for {DASHBOARDS[dashboard_key]['name']} sent successfully - Severity: {report.get('severity', 'UNKNOWN')}")
-                    if report.get("abnormality_messages"):
-                        print(f"Alerts: {report['abnormality_messages']}")
-                else:
-                    print(f"Report {iteration} for {DASHBOARDS[dashboard_key]['name']} encountered an error")
-                    error_msg = report.get("error", "Unknown error") if report else "No report generated"
-
-                    if "ERR_NAME_NOT_RESOLVED" in str(error_msg) or "NAME_NOT_RESOLVED" in str(error_msg):
-                        error_msg = (
-                            f"Network unreachable: zabbix001.sscp.mtr.com.hk DNS resolution failed.\n"
-                            f"This host is on MTR internal network and not accessible from this machine.\n"
-                            f"Please run this script from a machine with access to the MTR internal network.\n"
-                            f"Original error: {error_msg}"
-                        )
-
-                    error_report = {
-                        "status": "ERROR",
-                        "severity": "SYSTEM_ERROR",
-                        "datetime": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
-                        "error": error_msg,
-                        "dashboard_name": DASHBOARDS[dashboard_key]["name"],
-                        "report_title": DASHBOARDS[dashboard_key].get("report_title", "Zabbix Monitor Report"),
-                        "metrics": {},
-                        "abnormality_messages": [],
-                    }
-                    send_dingtalk(error_report)
+            print("\nWaiting for next hourly cycle...")
+            wait_until_next_hour_interval()
 
         except KeyboardInterrupt:
-            print("\nInterrupted by user. Exiting...")
+            print("\nMonitor stopped by user.")
             break
         except Exception as e:
-            print(f"Error during report {iteration}: {str(e)}")
-            error_report = {
-                "status": "ERROR",
-                "severity": "SYSTEM_ERROR",
-                "datetime": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
-                "error": f"Exception during execution: {str(e)}",
-                "metrics": {},
-                "abnormality_messages": [],
-            }
-            send_dingtalk(error_report)
-
-        if iteration % 10 == 0:
-            cleanup_old_media_files(str(MEDIA_DIR), days_to_keep=1)
-
-        wait_until_next_hour_interval()
-
-    print("\n" + "=" * 60)
-    print(f"TOTAL REPORTS SENT: {iteration}")
-    print("=" * 60)
+            print(f"\nUnexpected error in monitor cycle: {e}")
+            print("Waiting 60s before retry...")
+            time.sleep(60)
 
 
 if __name__ == "__main__":

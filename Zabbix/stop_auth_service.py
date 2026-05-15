@@ -1,53 +1,43 @@
 #!/usr/bin/env python3
-"""
-Stop the continuous auth refresh service
-"""
+"""Stop the Zabbix Auth Refresh Service."""
 
-import subprocess
-import sys
-import signal
 import os
+import signal
+import sys
 from pathlib import Path
 
+PID_FILE = Path(__file__).parent / "auth_refresh.pid"
 
-def stop_service():
-    """Stop the continuous auth refresh service"""
-    print("Stopping continuous auth refresh service...")
-    
-    # Find the process ID
-    result = subprocess.run(['ps', 'aux'], capture_output=True, text=True)
-    
-    service_pids = []
-    for line in result.stdout.split('\n'):
-        if 'continuous_auth_refresh.py' in line and 'python' in line and not 'stop_auth_service.py' in line:
-            # Extract PID (second column)
-            parts = line.split()
-            if len(parts) > 1:
-                try:
-                    pid = int(parts[1])
-                    service_pids.append(pid)
-                except ValueError:
-                    continue
-    
-    if service_pids:
-        for pid in service_pids:
-            try:
-                print(f"Sending SIGTERM to process {pid}...")
-                os.kill(pid, signal.SIGTERM)
-                print(f"✓ Sent termination signal to PID {pid}")
-            except ProcessLookupError:
-                print(f"Process {pid} not found (may have already exited)")
-            except PermissionError:
-                print(f"Permission denied to terminate process {pid}")
-                return False
-        
-        print("✓ Termination signal sent to auth refresh service(s)")
-        print("Note: Processes may take a few seconds to fully stop")
+if not PID_FILE.exists():
+    print("Auth refresh service is not running (no PID file found).")
+    sys.exit(0)
+
+try:
+    with open(PID_FILE) as f:
+        pid = int(f.read().strip())
+
+    print(f"Stopping auth refresh service (PID {pid})...")
+    os.kill(pid, signal.SIGTERM)
+
+    # Wait for process to stop
+    import time
+    for _ in range(10):
+        try:
+            os.kill(pid, 0)
+            time.sleep(0.5)
+        except ProcessLookupError:
+            break
     else:
-        print("No continuous auth refresh service found running")
-    
-    return True
+        print("Process did not stop gracefully, sending SIGKILL...")
+        os.kill(pid, signal.SIGKILL)
 
+    print("Service stopped.")
 
-if __name__ == "__main__":
-    stop_service()
+except ProcessLookupError:
+    print(f"Process {pid} not found (already stopped).")
+except ValueError:
+    print("Invalid PID file.")
+
+# Clean up PID file
+if PID_FILE.exists():
+    PID_FILE.unlink()
