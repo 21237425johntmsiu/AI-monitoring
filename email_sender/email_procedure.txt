@@ -1,0 +1,143 @@
+# Email Sending Procedure
+
+## Overview
+Daily overnight monitoring severity report sent via email and DingTalk.
+Runs via cron job, scans logs from 18:00-06:15 window over last 7 days.
+Table shows entries from the most recent overnight window (yesterday 18:00 to today 06:15).
+
+## Configuration
+
+### CC List
+- Controlled entirely by `EMAIL_CC` environment variable (NOT hardcoded)
+- Set in both `/root/.bashrc` and `/root/.hermes/.env`:
+  ```
+  export EMAIL_CC="siutatmin02388882@ant-intl.com"
+  ```
+- Comma-separated for multiple recipients
+
+### SMTP Settings (in .env/.bashrc)
+```
+SMTP_HOST=smtpdm-ap-southeast-1.aliyun.com
+SMTP_PORT=80
+SMTP_USERNAME=helpdesk@sysmail.easygo-hk.com
+SMTP_PASSWORD=***
+SMTP_FROM="AI Fora <helpdesk@sysmail.easygo-hk.com>"
+EMAIL_TO=siutatmin02388882@ant-intl.com
+```
+
+### DingTalk Webhook
+```
+DINGTALK_WEBHOOK_URL=https://oapi.dingtalk.com/robot/send?access_token=***
+```
+
+## Cron Job
+
+### Job: "Daily Monitor Email + DingTalk"
+- **Script**: `/root/.hermes/scripts/daily_email_summary.sh`
+- **Schedule**: `0 * * * *` (every hour for testing)
+- **Delivery**: `origin` (output in chat)
+- **no_agent**: true
+
+### Script Flow
+```
+daily_email_summary.sh
+  → source /root/.hermes/.env
+  → source /root/.bashrc
+  → cd /home/hermes && python3 email_sender/email_sender.py --daily
+```
+
+## Code: email_sender/email_sender.py
+
+### Key Functions
+- `send_email(subject, html_content, to_addr, cc_addrs)` - SMTP sender
+  - `cc_addrs=None` → uses `EMAIL_CC` env var
+  - `cc_addrs=[]` → no CC
+- `run_daily_summary()` - Main entry for `--daily` mode
+  - Scans overnight logs (18:00-06:15, last 7 days), detects persistent issues
+  - Applies severity downgrade/ignore rules
+  - Sends HTML email + DingTalk message
+- `_send_dingtalk(content)` - Sends to DingTalk webhook
+  - Logs to `/home/hermes/logs/ding_message.txt`
+
+### Log Sources (ALL_LOG_DIRS)
+Each entry maps log files to a system name in the report:
+
+| System Name | File Prefix | Hour Filter | Notes |
+|---|---|---|---|
+| 3PAR Storage (PROD) | 3par_ai_analysis_ | None | Split from single file |
+| 3PAR Storage (DR) | 3par_ai_analysis_ | None | Split from single file |
+| 3PAR Storage (UAT) | 3par_ai_analysis_ | None | Split from single file |
+| Kibana (SSCP Scheduled Job Monitoring) | ai_analysis_ | [4] | 4:00 AM run |
+| Kibana (CPP Payments Transaction) | ai_analysis_ | [6] | 6:00 AM run |
+| Zabbix (Oracle DB Host) | zabbix_analysis_ | None | |
+| Zabbix (ICMP Ping) | zabbix_net_analysis_ | None | |
+| Prometheus (K8s Metrics) | prometheus_ai_analysis_ | None | |
+| Grafana (Computer Resources) | grafana_analysis_ | None | |
+| SSCP (Schedule Jobs) | sscp_jobs_ | None | |
+
+### 3PAR Split Mode
+- Single `3par_ai_analysis_*.txt` file contains [PROD], [DR], [UAT] sections
+- `_split_3par_entries()` parses each section into separate table rows
+- Each environment gets its own severity, summary, and persistent tracking
+
+### Hour Filter (valid_hours)
+- Kibana files (`ai_analysis_*.txt`) contain both hour-4 and hour-6 runs
+- `valid_hours=[4]` → only 4:xx files map to "SSCP Scheduled Job Monitoring"
+- `valid_hours=[6]` → only 6:xx files map to "CPP Payments Transaction"
+
+### Scan Window Logic
+- `hour_start=18, hour_end=6, minute_end=15`
+- Window: 18:00 to 06:15 (wrapping midnight)
+- Table filter: `mtime >= (now - 1 day) at 18:00`
+- Time column shows full datetime: `YYYY-MM-DD HH:MM`
+
+### Persistent Issue Rules
+- Detection: keyword from `ISSUE_KEYWORDS` appears 3+ days for same system
+- 3-4 consecutive days: downgrade severity 1 level (CRITICAL→WARNING, HIGH→WARNING, SYSTEM_ERROR→HIGH)
+- 5+ consecutive days: force to NORMAL, shown as "ignored"
+- Downgrade applied per-system (including split 3PAR entries)
+
+### Issue Keywords (ISSUE_KEYWORDS)
+| Keyword | Patterns |
+|---|---|
+| no_data_panels | no results found, 无数据返回, 无数据反馈 |
+| storage_capacity | cpg, storage pool |
+| k8s_daemonset | kube-proxy |
+| cpu_throttle | cpu 限制, cpu 节流, cpu throttling |
+| etcd_failure | etcd |
+| target_404 | 404 not found, http status 404 |
+| ai_analysis_timeout | ai analysis timed out |
+| unprotected_data | unprotected data, 未保护数据 |
+| batch_job_failure | batch_failed, batch failure, 作业失败 |
+
+### Summary Extraction (_extract_summary)
+- Prometheus: AI Summary section
+- Zabbix (ICMP Ping): Chart results + first AI analysis line
+- Kibana/Zabbix/3PAR: AI Analysis section (first 500 chars)
+- Kibana abnormalities: Abnormalities section
+- SSCP: job OK/FAIL counts
+- Grafana: [OK] panel count + errors
+
+### Logging
+- DingTalk messages: `/home/hermes/logs/ding_message.txt`
+- Each message appended with timestamp header
+
+## Email Report Content
+- Subject: `[YYYY-MM-DD Day] Overnight Severity Report (7 days)`
+- HTML table: entries from last overnight window (yesterday 18:00 onwards)
+- Time column: full datetime `YYYY-MM-DD HH:MM`
+- Persistent issues section with effective severity
+- Summaries truncated to 150 chars per row
+
+## DingTalk Message Content
+- Only persistent issues (ignored + downgraded)
+- No per-day tables or healthy systems list
+- No summary snippets
+- Single message per run (no duplicates)
+
+## Important Notes
+- `.bashrc` has `[ -z "$PS1" ] && return` on line 6 — exits for non-interactive shells
+- All cron-critical vars MUST be in `/root/.hermes/.env`
+- CC list must be synced in both `.bashrc` and `.env`
+- To add/remove CC: update `EMAIL_CC` in both files, no code changes needed
+- Only `--daily` mode is used; hourly report (`--force`) has been removed
