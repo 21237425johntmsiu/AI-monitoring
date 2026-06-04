@@ -1,0 +1,31 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260521_060656
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+Major API health monitoring panels for AFC and CRM services are returning no data, although core traffic counts appear normal.
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 223847
+  TAPOUT Count: 426104
+  BookingTransactionsSend Count: 450528
+  Journey_SSCP_Assemble: 225243
+  Journey_Send_TO_CPP: 225244
+  Journey_Receive_Payresult: 225119
+  MTR APP Bind Count: 2
+  GRK_ONLINE_NUM: 2324
+  NAK_COUNT: 36
+  JourneyABCDCount: 3
+
+
+Abnormalities:
+  - Panel 'TD_SEND_AFC_FAIL_RATE' displays 'No results found'
+  - Panel 'CRM_Request_Fail_Rate' displays 'No results found'
+  - Panel 'CRM_Request_Process_time' displays 'No results found'
+

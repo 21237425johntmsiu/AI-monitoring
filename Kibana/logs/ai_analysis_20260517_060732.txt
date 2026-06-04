@@ -1,0 +1,32 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260517_060713
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+Dashboard traffic volume is healthy (hundreds of thousands of taps), but critical API health monitoring panels are failing to return data.
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 296360
+  TAPOUT Count: 497129
+  BookingTransactions Send Count: 596378
+  Journey_SSCP_Assemble: 298178
+  Journey_Send_TO_CPP: 298180
+  Journey_Receive_Payresult: 298056
+  MTR APP Bind Count: 2
+  GRK_ONLINE_NUM: 2323
+  NAK_COUNT: 39
+  JourneyABCDCount: 4
+  JourneyABCDCount (Chart Max): 3
+
+
+Abnormalities:
+  - Critical Data Gaps: Three panels—TD_SEND_AFC_FAIL_RATE, CRM_Request_Fail_Rate, and CRM_Request_Process_time—are displaying 'No results found', indicating potential pipeline failures or query errors for these metrics.
+  - Low Journey Count Discrepancy: JourneyABCDCount (4) is extremely low compared to Journey_Send_TO_CPP (298,180), suggesting a filtering issue or very low volume for this specific journey type.
+  - High Spike in Tap In/Out Value: The 'Tap Out / Tap in value' chart shows erratic spikes reaching approx 600, significantly higher than baseline.
+

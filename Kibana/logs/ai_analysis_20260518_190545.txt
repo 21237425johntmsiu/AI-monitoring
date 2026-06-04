@@ -1,0 +1,32 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260518_190534
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+监控发现三个关键指标面板缺失数据（无结果），且部分回调接口延迟极高，需立即排查数据管道。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 475583
+  TAPOUT Count: 675024
+  BookingTransactionsSend Count: 947947
+  Journey_SSCP_Assemble: 469987
+  Journey_Send_TO_CPP: 469990
+  Journey_Receive_Payresult: 469726
+  MTR APPBind Count: 1
+  GRK_ONLINE_NUM: 2321
+  NAK_COUNT: 88
+  JourneyABCDCount: 32
+
+
+Abnormalities:
+  - 面板 'TD_SEND_AFC_FAIL_RATE' 显示 'No results found'
+  - 面板 'CRM_Request_Fail_Rate' 显示 'No results found'
+  - 面板 'CRM_Request_Process_time' 显示 'No results found'
+  - CPP PayResult Callback Process Time 图表出现异常延迟，峰值超过 20000ms
+

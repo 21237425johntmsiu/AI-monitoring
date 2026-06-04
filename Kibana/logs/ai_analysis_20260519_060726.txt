@@ -1,0 +1,32 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260519_060651
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+系统存在多处关键监控面板缺失数据（AFC失败率、CRM请求），导致状态为严重告警，需立即排查数据接入问题。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 4
+  TAPIN Count: 225116
+  TAPOUT Count: 429487
+  BookingTransactions Send Count: 453804
+  Journey_SSCP_Assemble: 226839
+  Journey_Send_TO_CPP: 226910
+  Journey_Receive_Payresult: 226746
+  MTR APP Bind Count: 2
+  GRK_ONLINE_NUM: 2323
+  NAK_COUNT: 40
+  JourneyABCDCount: 0
+
+
+Abnormalities:
+  - 关键健康度面板无数据显示：JourneyABCDCountLine, TD_SEND_AFC_FAIL_RATE, CRM_Request_Fail_Rate, CRM_Request_Process_time
+  - JourneyABCDCount 数值为 0
+  - MTR APP 绑定次数异常低 (2)
+  - Tap Rate 图表中离线拉取 (offlinetapoutpull) 占比约 31%
+

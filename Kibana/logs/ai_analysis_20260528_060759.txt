@@ -1,0 +1,33 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260528_060739
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+仪表盘整体流量正常，但多个关键监控指标（失败率、流程时间、ABC计数）面板缺失数据。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 4
+  TAPIN Count: 237970
+  TAPOUT Count: 466554
+  BookingTransactionsSend Count: 479160
+  Journey_SSCP_Assemble: 239603
+  Journey_Send_TO_CPP: 239604
+  Journey_Receive_Payresult: 239490
+  MTR APP Bind Count: 1
+  GRK_ONLINE_NUM: 2334
+  NAK_COUNT: 26
+  JourneyABCDCount: 0
+
+
+Abnormalities:
+  - 面板'TD_SEND_AFC_FAIL_RATE'显示无结果
+  - 面板'CRM_Request_Fail_Rate'显示无结果
+  - 面板'CRM_Request_Process_time'显示无结果
+  - 面板'JourneyABCDCountLine'显示无结果
+  - 底部'JourneyABCDCount'数值为0
+

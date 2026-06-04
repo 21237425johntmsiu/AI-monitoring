@@ -1,0 +1,31 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260526_060646
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+Dashboard indicates critical data loss with multiple empty core metric panels despite active transaction volumes.
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 4
+  TAPIN Count: 240913
+  TAPOUT Count: 344074
+  BookingTransactions Send Count: 486120
+  Journey_SSCP_Assemble: 243467
+  Journey_Send_TO_CPP: 243467
+  Journey_Receive_Payresult: 243366
+  MTR APP Bind Count: 1
+  GRK_ONLINE_NUM: 2334
+  NAK_COUNT: 38
+  JourneyABCDCount: 0
+
+
+Abnormalities:
+  - 四个关键监控面板（JourneyABCDCountLine, TD_SEND_AFC_FAIL_RATE, CRM_Request_Fail_Rate, CRM_Request_Process_time）显示‘No results found’，表明相关服务或数据源可能中断
+  - JourneyABCDCount 计数为 0
+  - Tap In (240,913) 与 Tap Out (344,074) 计数存在显著差异
+

@@ -1,0 +1,33 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260602_060734
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+虽然用户进出闸及基础订单流数量级正常（数十万级），但三个关键的失败率和时延监控面板无数据返回，且 App 绑定数极低，存在严重的数据采集或服务逻辑隐患。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 230123
+  TAPOUT Count: 425731
+  BookingTransactionsSend Count: 464364
+  Journey_SSCP_Assemble: 232412
+  Journey_Send_TO_CPP: 232412
+  Journey_Receive_Payresult: 232311
+  MTR APP Bind Count: 3
+  GRK_ONLINE_NUM: 2333
+  NAK_COUNT: 139
+  JourneyABCDCount: 1
+
+
+Abnormalities:
+  - 面板 'TD_SEND_AFC_FAIL_RATE' 显示 'No results found', 缺失 AFC 失败率数据。
+  - 面板 'CRM_Request_Fail_Rate' 显示 'No results found', 缺失 CRM 请求失败率数据。
+  - 面板 'CRM_Request_Process_time' 显示 'No results found', 缺失 CRM 请求处理时长数据。
+  - MTR APP Bind Count (App 绑定次数) 仅为 3, 相对于 230k+ 的进闸量而言极低, 疑似绑定功能异常或无新绑定。
+  - JourneyABCDCount 仅为 1, 数值异常低。
+

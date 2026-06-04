@@ -1,0 +1,202 @@
+================================================================================
+KIBANA DASHBOARD MONITORING SUITE - DETAILED DIRECTORY STRUCTURE
+/home/hermes/Kibana/
+================================================================================
+
+OVERVIEW:
+  Automated monitoring of 2 Kibana dashboards: SSCP Scheduled Job Monitoring (batch jobs)
+  and SSCP Dashboard (CPP payment success). Captures dashboard screenshots via Playwright,
+  extracts DOM metrics, runs DashScope qwen3.5-flash AI analysis, sends DingTalk alerts.
+  Two cron jobs: 04:00 (batch jobs, --choice 1) and 06:00 (CPP payments, --choice 2).
+
+FLOW:
+  KibanaTokenManager.ensure_fresh_token() -> capture_single_dashboard(key)
+  -> _extract_metrics(page) -> build_single_report() [AI + DOM]
+  -> send_single_dingtalk_report() -> cleanup_old_media()
+
+================================================================================
+PYTHON SOURCE FILES - CORE MODULES
+================================================================================
+
+config.py (79 lines)
+  Centralized configuration for Kibana automation.
+  KIBANA_HOST = "https://kibana001.sscp.mtr.com.hk"
+  KIBANA_LOGIN = "{KIBANA_HOST}/login.php"
+  DASHBOARDS dict (2 entries):
+    "sscp_job_monitoring": id "d8540070-3248-11eb-8c35-f79b32ad9029",
+      name "SSCP Scheduled Job Monitoring", render_wait=300, analysis_type="scheduled_job"
+    "sscp_dashboard": id "357c0e30-f8d0-11ea-8778-5f227723dc55",
+      name "SSCP Dashboard", render_wait=300, analysis_type="app_dashboard"
+  USERNAME: from env KIBANA_USERNAME, default "aliops1"
+  PASSWORD: from env KIBANA_PASSWORD, default "Kibana001"
+  THRESHOLDS: failed_jobs:50, timeout_jobs:5, not_execute_on_time:0,
+              success_count_drop:1000
+  BROWSER_ARGS: --no-sandbox, --disable-setuid-sandbox, --disable-dev-shm-usage, etc.
+  BROWSER_CONFIG: headless Chromium 1920x1080
+  SPA_RENDER_WAIT: 25s, AUTH_WAIT: 40s, NAVIGATION_TIMEOUT: 120s
+  MEDIA_RETENTION_DAYS: 1
+
+ai_analysis.py (149 lines)
+  DashScope multimodal AI analysis of Kibana screenshots.
+  Functions:
+    _load_dashscope2_api_key() -> reads from ~/.bashrc or env
+    _get_client() -> OpenAI client (dashscope-intl.aliyuncs.com)
+    analyze_dashboard_with_ai(screenshot_path, analysis_type) -> parsed JSON
+      prompt_type_map: "scheduled_job"->"sscp_scheduled_job",
+                       "app_dashboard"->"sscp_app_dashboard"
+      Model: qwen3.5-flash, timeout: 170s
+    analyze_multiple_dashboards_with_ai(screenshot_paths, analysis_type) -> dict
+    extract_specific_metric(screenshot_path, metric_name) -> {metric, value}
+  External: DashScope API (DASHSCOPE2_API_KEY from ~/.bashrc)
+
+prompt_manager.py (82 lines)
+  Loads and manages AI prompts from markdown files.
+  Class PromptManager:
+    load_prompt(name) -> prompt text from prompts/{name}.md
+    format_prompt(name, **kwargs) -> formatted prompt
+    get_dashboard_analysis_prompt() -> backward compat -> sscp_scheduled_job
+    get_sscp_scheduled_job_prompt() -> batch job analysis prompt
+    get_sscp_dashboard_prompt() -> CPP payment dashboard prompt
+    get_specific_metric_prompt(metric_name) -> targeted metric prompt
+  Module convenience functions mirror class methods.
+
+kibana_monitor.py (862 lines) -- CORE SHARED MODULE
+  Login, dashboard capture, DOM extraction, AI analysis, reporting, DingTalk, cleanup.
+  Functions:
+    login_and_capture_tokens() [ASYNC] -> Playwright login to Kibana,
+      captures /api/security/v1/login response (204=success), saves cookies+headers+storage
+    _safe_fill(page, primary_selector, text, fallback) [ASYNC] -> form fill with fallback
+    capture_single_dashboard(key, auth_data) [ASYNC]
+      -> opens browser, adds cookies, navigates to dashboard URL, waits render_wait,
+         takes full-page screenshot, extracts DOM analysis and metrics
+      Returns: {screenshot_path, dom_analysis, timestamp, dashboard_config}
+    capture_all_dashboards(auth_data) [ASYNC] -> iterates all DASHBOARDS sequentially
+    _save_dashboard_analysis(page, timestamp) [ASYNC]
+      -> JS extraction: headings, .euiStat metrics, .euiPanel panels, tables, charts
+      -> saves to media/sscp_dashboard_analysis_{timestamp}.txt
+    _extract_metrics(page) [ASYNC]
+      -> JS: counters and panels -> maps to batch_failed, batch_timeout,
+         batch_not_execute, schedule_success_count
+      -> applies THRESHOLDS -> severity (CRITICAL/WARNING/NORMAL)
+    build_single_report(dashboard_data) -> report dict
+      Calls analyze_dashboard_with_ai(), merges AI + DOM results
+      Different logic for sscp_dashboard (API fail rates) vs job monitoring (batch counts)
+    build_reports(dashboard_data) -> {key: report_dict}
+    _parse_fail_rate(rate_str) -> float ("98.87%" -> 98.87)
+    build_dingtalk_message(report) -> (markdown_content, msg_title)
+    write_dingtalk_log(content, title, write_mode) -> LOG_DIR/ding_send_{HH}.txt
+    send_single_dingtalk_report(key, report) -> MSG_TEMPLATES:
+      sscp_job_monitoring: "[04:00] Check the Batch Job Status — Severity: {sev}"
+      sscp_dashboard:      "[06:00] Confirm CPP Payment Success — Severity: {sev}"
+    send_dingtalk_reports(reports) -> iterates ordered keys, logs + webhook
+    cleanup_old_media(days) -> deletes files older than MEDIA_RETENTION_DAYS
+    run_single_cycle(dashboard_filter) [ASYNC] -> main orchestrator:
+      login -> ensure_fresh_token -> capture -> build_reports -> send -> save
+    save_ai_responses(reports) -> LOG_DIR/ai_analysis_{timestamp}.txt
+
+kibana_token_manager.py (196 lines)
+  Kibana auth token management with daily refresh.
+  Class KibanaTokenManager:
+    is_token_expired() -> bool (24h expiry)
+    get_current_token_age_hours() -> float
+    refresh_token() [ASYNC] -> Playwright login, saves cookies+headers+storage
+    load_token() -> reads from TOKEN_FILE
+    ensure_fresh_token() [ASYNC] -> refresh if expired, else load
+  Module functions: refresh_kibana_token(), ensure_fresh_kibana_token(),
+    is_kibana_token_valid()
+
+dingtalk_sender.py (52 lines)
+  DingTalk webhook sender with /log/ persistence.
+  Functions:
+    _write_log(content) -> /log/ding_send_{MM}_{DD}_{HH}.txt
+    send_via_webhook(content, at_all, at_mobiles) -> POST text
+    send_via_webhook_markdown(title, text, at_all, at_mobiles) -> POST markdown
+
+================================================================================
+ENTRY POINT SCRIPTS
+================================================================================
+
+run_once.py (85 lines) -- CRON ENTRY POINT
+  Single-run with auto-detection by hour.
+  Functions:
+    auto_detect_choice() -> 1 for hour 4-5 (batch), 2 for hour 6-7 (CPP), None otherwise
+    main() [ASYNC] -> parses --choice arg, calls run_single_cycle(dashboard_filter)
+  DASHBOARD_KEYS: {1: "sscp_job_monitoring", 2: "sscp_dashboard"}
+
+run_batch_job_monitor.py (68 lines)
+  Dedicated entry point for Batch Job Status dashboard only.
+  main() [ASYNC] -> login -> capture("sscp_job_monitoring") -> report -> DingTalk -> cleanup
+
+run_cpp_payment_monitor.py (68 lines)
+  Dedicated entry point for CPP Payment Success dashboard only.
+  main() [ASYNC] -> login -> capture("sscp_dashboard") -> report -> DingTalk -> cleanup
+
+run_monitor_and_alert.py (81 lines)
+  Daemon-style entry point with daily scheduled loop (default 06:00 HKT).
+  Functions:
+    wait_until_scheduled() -> sleeps to next SCHEDULE_HOUR:SCHEDULE_MINUTE
+    main() [ASYNC] -> infinite loop: wait -> run_single_cycle() -> cleanup every 6 cycles
+
+================================================================================
+PROMPT FILES (prompts/)
+================================================================================
+
+sscp_scheduled_job.md (64 lines)
+  Role: Senior SRE analyst
+  Panels: ScheduleSuccessCount, Failed/Timeout/NotExecuteOnTime heatmaps,
+    Failed/Timeout/NotExecute batch counters, Failed Jobs Distribution bar chart,
+    Abnormal Batch Jobs pie chart, Abnormal Batch Job table
+  Metrics: schedule_success_count, batch_failed, batch_timeout, batch_not_execute,
+    total_abnormal_jobs, top_failed_job, top_failed_job_count
+  Severity: CRITICAL if batch_failed>50 OR batch_timeout>5 OR not_execute>0
+    WARNING if batch_failed 1-50; NORMAL if all within range
+  Output: JSON with metrics + severity + abnormalities (Chinese) + notes (Chinese)
+
+sscp_app_dashboard.md (93 lines)
+  Role: Senior SRE analyst
+  Panels: Traffic (tapin/tapout today/yesterday/week), Anti-Pass metrics,
+    Process Time (TD/SSCP), API Endpoint table (Interface, Request, Success, Fail,
+    Fail Rate, Process Time), APP Journey metrics
+  Severity: CRITICAL if API fail rate>5% or 0 success with >0 requests
+    WARNING if fail rate 1-5% or process time>3000ms
+  Output: JSON with key_metrics, api_endpoints[], severity, abnormalities, notes
+
+detailed_dashboard_analysis_prompt.md (95 lines)
+  Generic comprehensive analysis prompt.
+  Areas: job execution stats, performance metrics, anomaly detection, trend analysis
+  Severity: NORMAL/WARNING/CRITICAL with business impact focus
+
+================================================================================
+DATA DIRECTORIES
+================================================================================
+
+logs/ -- AI analysis + DingTalk + token service logs
+  AI analysis: ai_analysis_YYYYMMDD_HHMMSS.txt (2 per day: 04:xx and 06:xx)
+  DingTalk: ding_send_{HH}.txt, ding_send_{MM}_{DD}_{HH}.txt
+  Token: token_service.log, continuous_token_refresh.log
+
+media/ -- Dashboard screenshots + DOM analysis
+  Screenshots: {dashboard_key}_YYYYMMDD_HHMMSS.png
+  DOM analysis: sscp_dashboard_analysis_YYYYMMDD_HHMMSS.txt
+  Login debug: login_page_YYYYMMDD_HHMMSS.png
+
+================================================================================
+JSON/SESSION FILES
+================================================================================
+
+kibana_auth_tokens.json -- {timestamp, cookies, headers, storage}
+sscp_scheduled_job_monitoring_dashboard_info.json -- dashboard metadata
+
+================================================================================
+EXTERNAL FILES
+================================================================================
+
+/root/.hermes/scripts/kibana_batch_report.sh   Cron (04:00 daily, --choice 1)
+/root/.hermes/scripts/kibana_cpp_report.sh     Cron (06:00 daily, --choice 2)
+
+================================================================================
+ENVIRONMENT VARIABLES
+================================================================================
+
+Required: KIBANA_PASSWORD, DASHSCOPE2_API_KEY, DINGTALK_WEBHOOK_URL
+Optional: KIBANA_USERNAME (default "aliops1")

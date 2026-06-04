@@ -1,0 +1,31 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260603_060636
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+Dashboard shows critical data gaps in failure rate and latency monitoring despite active passenger usage.
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 226,446
+  TAPOUT Count: 453,765
+  BookingTransactionsSend Count: 459,041
+  Journey_SSCP_Assemble: 229,505
+  Journey_Send_TO_CPP: 229,505
+  Journey_Receive_Payresult: 229,443
+  MTR APP Bind Count: 2
+  GRK_ONLINE_NUM: 2340
+  NAK_COUNT: 150
+  JourneyABCDCount: 6
+
+
+Abnormalities:
+  - Three key monitoring panels (TD_SEND_AFC_FAIL_RATE, CRM_Request_Fail_Rate, CRM_Request_Process_time) are showing 'No results found' despite high traffic volume (200k+ events).
+  - PayBind chart only shows data for Alipay-HK; WeChat Pay and Union Pay sections are empty.
+  - Channel transaction count chart shows negligible activity for WeChat Pay and Union Pay compared to Alipay.
+

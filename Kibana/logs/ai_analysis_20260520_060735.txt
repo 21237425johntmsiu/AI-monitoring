@@ -1,0 +1,33 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260520_060711
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+四个关键监控面板（JourneyABCDCountLine, TD_SEND_AFC_FAIL_RATE, CRM_Request Fail Rate/Time）无数据显示，且JourneyABCDCount计数为0，表明部分数据采集或处理链路可能存在中断。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 4
+  TAPIN Count: 217785
+  TAPOUT Count: 398917
+  BookingTransactionsSend Count: 438565
+  Journey_SSCP_Assemble: 219127
+  Journey_Send_TO_CPP: 219127
+  Journey_Receive_Payresult: 219026
+  MTR APP Bind Count: 1
+  GRK_ONLINE_NUM: 2326
+  NAK_COUNT: 29
+  JourneyABCDCount: 0
+
+
+Abnormalities:
+  - 面板 JourneyABCDCountLine 显示 'No results found'
+  - 面板 TD_SEND_AFC_FAIL_RATE 显示 'No results found'
+  - 面板 CRM_Request_Fail_Rate 显示 'No results found'
+  - 面板 CRM_Request_Process_time 显示 'No results found'
+  - 指标 JourneyABCDCount 值为 0
+

@@ -1,0 +1,34 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260524_060725
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+系统出现多个关键监控指标（故障率、处理时间）面板无数据的情况，且部分业务计数归零，需立即排查数据源连接及服务状态。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 4
+  TAPIN Count: 340149
+  TAPOUT Count: 505961
+  BookingTransactionsSend Count: 684338
+  Journey_SSCP_Assemble: 342187
+  Journey_Send_TO_CPP: 342187
+  Journey_Receive_Payresult: 342060
+  MTR APP Bind Count: 0
+  GRK_ONLINE_NUM: 2332
+  NAK_COUNT: 53
+  JourneyABCDCount: 0
+
+
+Abnormalities:
+  - 关键健康监控面板缺失数据：'CRM_Request_Fail_Rate' 显示无结果
+  - 关键性能监控面板缺失数据：'CRM_Request_Process_time' 显示无结果
+  - 'TD_SEND_AFC_FAIL_RATE' 面板无数据
+  - 'JourneyABCDCountLine' 图表无数据
+  - 'MTR APP Bind Count' 数值为 0
+  - 'JourneyABCDCount' 数值为 0
+

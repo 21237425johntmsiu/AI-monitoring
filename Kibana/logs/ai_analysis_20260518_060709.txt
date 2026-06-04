@@ -1,0 +1,31 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260518_060649
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+Dashboard显示三处关键指标（AFC失败率、CRM失败率、CRM处理时间）无数据返回，属严重异常。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 299587
+  TAPOUT Count: 437459
+  BookingTransactionsSend Count: 603281
+  Journey_SSCP_Assemble: 301983
+  Journey_Send_TO_CPP: 301986
+  Journey_Receive_Payresult: 301904
+  MTR APP Bind Count: 0
+  GRK_ONLINE_NUM: 2321
+  NAK_COUNT: 61
+  JourneyABCDCount: 32
+
+
+Abnormalities:
+  - Three critical monitoring panels ('TD_SEND_AFC_FAIL_RATE', 'CRM_Request_Fail_Rate', 'CRM_Request_Process_time') are displaying 'No results found', indicating data ingestion failure.
+  - JourneyABCDCountLine chart shows significant data gap/drop after 12:00.
+  - MTR APP Bind Count is currently 0.
+

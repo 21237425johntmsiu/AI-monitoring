@@ -1,0 +1,35 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260522_060717
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+Critical monitoring gaps: Four key panels regarding failure rates, process times, and ABCD journey counting are returning empty results, indicating potential data ingestion failures or missing logs.
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 4
+  TAPIN Count: 213055
+  TAPOUT Count: 393030
+  BookingTransactionsSend Count: 428856
+  Journey_SSCP_Assemble: 214561
+  Journey_Send_TO_CPP: 214564
+  Journey_Receive_Payesult: 214456
+  MTR APP Bind Count: 1
+  GRK_ONLINE_NUM: 2329
+  NAK_COUNT: 35
+  JourneyABCDCount: 0
+  tapout (35.29%): 35.29%
+  tapin (35.07%): 35.07%
+
+
+Abnormalities:
+  - Panel 'JourneyABCDCountLine' returned 'No results found'
+  - Panel 'TD_SEND_AFC_FAIL_RATE' returned 'No results found'
+  - Panel 'CRM_Request_Fail_Rate' returned 'No results found'
+  - Panel 'CRM_Request_Process_time' returned 'No results found'
+  - Value 'JourneyABCDCount' is 0
+

@@ -1,0 +1,32 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260527_060717
+Severity: WARNING
+Status: N/A
+============================================================
+
+AI Analysis:
+关键监控面板（故障率和处理时间）显示无数据，但流量指标正常。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 3
+  TAPIN Count: 241604
+  TAPOUT Count: 394997
+  BookingTransactionsSend Count: 487068
+  Journey_SSCP_Assemble Count: 243798
+  Journey_Send_TO_CPP Count: 243799
+  Journey_Receive_Payresult Count: 243690
+  MTR APP Bind Count: 4
+  GRK_ONLINE_NUM: 2334
+  NAK_COUNT: 41
+  JourneyABCDCount: 1
+
+
+Abnormalities:
+  - Panel 'TD_SEND_AFC_FAIL_RATE' shows no results found
+  - Panel 'CRM_Request_Fail_Rate' shows no results found
+  - Panel 'CRM_Request_Process_time' shows no results found
+  - Chart 'JourneyABCDCountLine' appears to have negligible or no data (flat line)
+

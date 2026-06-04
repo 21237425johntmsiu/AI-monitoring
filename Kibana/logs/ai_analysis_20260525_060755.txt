@@ -1,0 +1,33 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260525_060734
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+关键监控面板（AFC失败率、CRM请求耗时/失败率）数据缺失，且回叫接口存在极端延迟，需紧急排查数据管道和服务状态。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 4
+  TAPIN Count: 331847
+  TAPOUT Count: 472787
+  BookingTransactions Send Count: 668174
+  Journey_SSCP_Assemble: 334552
+  Journey_Send_TO_CPP: 334553
+  Journey_Receive_Payresult: 334432
+  MTR APPBind Count: 1
+  Last ONLINE_COUNT: 2326
+  NAK_COUNT: 38
+  JourneyABCDCount: 0
+
+
+Abnormalities:
+  - 面板 'JourneyABCDCountLine' 显示 'No results found'
+  - 面板 'TD_SEND_AFC_FAIL_RATE' 显示 'No results found'
+  - 面板 'CRM_Request_Fail_Rate' 显示 'No results found'
+  - 面板 'CRM_Request_Process_time' 显示 'No results found'
+  - 面板 'CPP PayResult Callback Process Time' 出现极端延迟峰值（约 200,000ms）
+

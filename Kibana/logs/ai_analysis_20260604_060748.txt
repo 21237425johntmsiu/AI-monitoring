@@ -1,0 +1,33 @@
+============================================================
+Dashboard: SSCP Dashboard (sscp_dashboard)
+Time: 20260604_060712
+Severity: CRITICAL
+Status: N/A
+============================================================
+
+AI Analysis:
+系统严重异常：多个核心监控面板（失败率、特定旅程计数）无数据返回，且存在极端延迟事件，请立即介入排查。
+
+
+Key Metrics:
+  api_endpoint_count: 0
+  no_results_panels: 4
+  TAPIN Count: 229096
+  TAPOUT Count: 459874
+  BookingTransactions Send Count: 462307
+  Journey_SSCP_Assemble: 231075
+  Journey_Send_TO_CPP: 231221
+  Journey_Receive_Payresult: 230906
+  MTR APPBind Count: 2
+  GRK_ONLINE_NUM: 2341
+  NAK_COUNT: 133
+  JourneyABCDCount: 0
+
+
+Abnormalities:
+  - CPP PayResult Callback Process Time 面板显示极端延迟，数值飙升至近 400,000ms。
+  - 关键监控面板 'TD_SEND_AFC_FAIL_RATE' 和 'CRM_Request_Fail_Rate' 均显示 'No results found'，可能意味着数据采集中断。
+  - 面板 'JourneyABCDCount' 显示为 0，且对应折线图 'JourneyABCDCountLine' 也无数据。
+  - MTR APPBind Count 仅显示为 2，数值极低，疑似数据上报异常。
+  - TD Process Time 和 SSCP Process Time 图表中红色线（代表某项指标）接近 0，而绿色线波动剧烈，需确认业务逻辑是否正常。
+
