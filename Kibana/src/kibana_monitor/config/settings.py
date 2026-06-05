@@ -53,8 +53,22 @@ LOG_FILENAME_FMT = "ding_send_{hour:02d}.txt"
 MEDIA_RETENTION_DAYS = 1
 
 # -- LLM / DashScope --
-DASHSCOPE_BASE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
-LLM_MODEL = "qwen3.5-flash"
+# Load from /root/.hermes/.env or environment
+def _load_from_hermes_env(key: str, default: str = "") -> str:
+    """Load env var from /root/.hermes/.env file."""
+    env_file = "/root/.hermes/.env"
+    if os.path.exists(env_file):
+        with open(env_file) as f:
+            for line in f:
+                if line.startswith(f"{key}="):
+                    return line.split("=", 1)[1].strip()
+    return os.getenv(key, default)
+
+DASHSCOPE_BASE_URL = _load_from_hermes_env(
+    "DASHSCOPE_BASE_URL",
+    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+)
+LLM_MODEL = "qwen-vl-plus"
 LLM_TIMEOUT = 170
 
 # -- Chat Memory --

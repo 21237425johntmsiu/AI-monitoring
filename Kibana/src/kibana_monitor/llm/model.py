@@ -8,12 +8,39 @@ from ..config import DASHSCOPE_BASE_URL, LLM_MODEL, LLM_TIMEOUT
 
 
 def _load_dashscope_api_key() -> str:
-    """Load DASHSCOPE2_API_KEY from env or ~/.bashrc."""
-    key = os.getenv("DASHSCOPE2_API_KEY")
+    """Load DASHSCOPE_API_KEY from /root/.hermes/.env, env, or ~/.bashrc."""
+    # 1. Try /root/.hermes/.env
+    env_file = "/root/.hermes/.env"
+    if os.path.exists(env_file):
+        with open(env_file) as f:
+            for line in f:
+                if line.startswith("DASHSCOPE_API_KEY="):
+                    key = line.split("=", 1)[1].strip()
+                    if key:
+                        return key
+    
+    # 2. Try environment
+    key = os.getenv("DASHSCOPE_API_KEY")
     if key:
         return key
-
+    
+    # 3. Try ~/.bashrc
     bashrc = os.path.expanduser("~/.bashrc")
+    if os.path.exists(bashrc):
+        with open(bashrc, "r") as f:
+            for line in f:
+                m = re.search(
+                    r"""export\s+DASHSCOPE_API_KEY=["']?([^"'\s]+)["']?""",
+                    line,
+                )
+                if m:
+                    return m.group(1)
+    
+    # 4. Fall back to DASHSCOPE2_API_KEY (international endpoint)
+    key2 = os.getenv("DASHSCOPE2_API_KEY")
+    if key2:
+        return key2
+    
     if os.path.exists(bashrc):
         with open(bashrc, "r") as f:
             for line in f:
@@ -25,7 +52,7 @@ def _load_dashscope_api_key() -> str:
                     return m.group(1)
 
     raise ValueError(
-        "DASHSCOPE2_API_KEY not found in environment or ~/.bashrc"
+        "DASHSCOPE_API_KEY not found in /root/.hermes/.env, environment, or ~/.bashrc"
     )
 
 
