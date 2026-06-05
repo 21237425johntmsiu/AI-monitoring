@@ -104,12 +104,12 @@ async def analyze_dashboard(
                 Abnormality(type="AI_DETECTED", value=0, threshold=0, message=msg)
             )
 
-    # --- Persist to memory ---
+    # --- Persist to memory (use full merged values, not just severity-normalised ones) ---
     if chat_memory is not None:
         try:
             chat_memory.save_run(
                 dashboard_name=dashboard_name,
-                metrics=sev_result.values,
+                metrics=merged_values,
                 severity=sev_result.severity.value,
                 ai_summary=ai_result.get("notes", ""),
             )
@@ -138,22 +138,50 @@ async def analyze_dashboard(
 # ── helpers ───────────────────────────────────────────────────────────
 
 
+def _parse_fail_rate(rate_str: Any) -> float:
+    """Parse '98.87%' -> 98.87."""
+    if isinstance(rate_str, (int, float)):
+        return float(rate_str)
+    if isinstance(rate_str, str):
+        return float(rate_str.replace("%", "").strip() or "0")
+    return 0.0
+
+
 def _extract_ai_values(ai: dict[str, Any]) -> dict[str, Any]:
-    """Pull numeric values from the AI result dict."""
+    """Pull numeric values from the AI result dict.
+
+    Handles both batch job metrics (JobAnalysis) and CPP dashboard
+    metrics (DashboardAnalysis with key_metrics + api_endpoints).
+    """
     values: dict[str, Any] = {}
+    # Batch job metrics
     for key in (
         "batch_failed",
         "batch_timeout",
         "batch_not_execute",
         "schedule_success_count",
         "total_abnormal_jobs",
+        "top_failed_job",
+        "top_failed_job_count",
+        "timeout_job",
+        "timeout_count",
     ):
         if key in ai:
             values[key] = ai[key]
-    # Top-level key_metrics block
+    # CPP dashboard key_metrics (flat dict of panel -> value)
     km = ai.get("key_metrics", {})
     if isinstance(km, dict):
         values.update(km)
+    # CPP API endpoint summary
+    api_eps = ai.get("api_endpoints", [])
+    if isinstance(api_eps, list) and api_eps:
+        values["api_endpoint_count"] = len(api_eps)
+        high_fail = [e for e in api_eps if _parse_fail_rate(e.get("fail_rate", "0%")) > 5]
+        values["high_fail_rate_count"] = len(high_fail)
+    # No-results panels
+    nr = ai.get("no_results_panels", [])
+    if isinstance(nr, list):
+        values["no_results_panels"] = len(nr)
     return values
 
 
