@@ -1,0 +1,252 @@
+================================================================================
+SSCP SCHEDULE JOBS MONITORING SUITE - DETAILED DIRECTORY STRUCTURE
+/home/hermes/sscp/
+================================================================================
+
+OVERVIEW:
+  Automated monitoring of SSCP (Smart Station Contactless Payment) scheduled jobs.
+  Two monitoring modes:
+    1. Business Day Switch Query dashboard (general dashboard view)
+    2. Specific job status check (8 named jobs, verifies Task Status == "Succeeded")
+  Uses Playwright for SPA login (with CAPTCHA solving via DashScope vision AI),
+  cookie-based auth, DashScope qwen-vl-plus for AI analysis, DingTalk for alerts.
+  Cron at 06:00 daily.
+
+FLOW (run_jobs_check.py):
+  SscpAuthManager.ensure_fresh_auth() -> login (CAPTCHA solved by AI)
+  -> search each job -> click Detail -> read first row of Detail List
+  -> verify "Succeeded" -> build_report() -> send_dingtalk_alert()
+  -> save_report()
+
+================================================================================
+PYTHON SOURCE FILES
+================================================================================
+
+config.py (30 lines)
+  Centralized configuration for SSCP automation.
+  SSCP_HOST = "https://boss001.sscp.mtr.com.hk"
+  SSCP_LOGIN = "{SSCP_HOST}/"
+  SSCP_DASHBOARD = "{SSCP_HOST}/#/BusinessDaySwitchQuery?groupName=&jobName=..."
+    (SPA hash routing, tranCode=115000, pageSize=10, pageNum=1)
+  AUTH_COOKIE_FILE = sscp_auth_cookies.json
+  AUTH_EXPIRY_SECONDS = 24 * 3600 (24 hours)
+  BROWSER_CONFIG: headless Chromium 1920x1080
+  SPA_RENDER_WAIT: 30s (extra time for SPA pages), AUTH_WAIT: 40s
+  NAVIGATION_TIMEOUT: 120000ms
+  ENV VARS: SSCP_USERNAME (required), SSCP_PASSWORD (required)
+    Raises RuntimeError if not set
+
+sscp_auth_manager.py (546 lines)
+  Cookie-based auth with CAPTCHA solving via DashScope vision AI.
+  CAPTCHA: 4 alphanumeric characters on SSCP login page.
+  Class SscpAuthManager:
+    _read_auth_data() -> reads and parses AUTH_COOKIE_FILE, returns dict or None
+    is_auth_expired() -> bool (24h expiry)
+    get_current_auth_age_hours() -> float
+    _fill_credentials(page) [ASYNC] -> fills UserID, Password, Verify Code fields
+      UserID: by placeholder "UserID" or first text input
+      Password: first input[type="password"]
+      Verify Code: CAPTCHA solved via two methods:
+        Method 1: extract base64 from img src data URI -> _solve_captcha()
+        Method 2: screenshot CAPTCHA element, crop, solve -> _solve_captcha_from_screenshot()
+      Returns True if all three fields filled successfully
+    _click_login(page) [ASYNC] -> finds "Sign in" button, clicks it
+      Fallback: first input[type=button] not labeled "Register"
+    refresh_auth() [ASYNC] -> full Playwright login flow:
+      Step 1: Try session restore from saved localStorage/sessionStorage/cookies
+        -> navigate to login -> restore storage -> navigate to dashboard
+        -> if URL not login page, session restored
+      Step 2-6: Fresh login if session restore failed
+        -> navigate to login -> fill credentials (CAPTCHA via AI)
+        -> click login -> wait AUTH_WAIT seconds
+        -> verify URL changed (not login page)
+        -> capture cookies, localStorage, sessionStorage
+      Saves auth_data dict with: timestamp, cookies, headers, session_info,
+        storage (cookies + localStorage + sessionStorage), session_id, url_at_capture
+    load_auth() -> reads saved auth JSON
+    ensure_fresh_auth() [ASYNC] -> refresh if expired, else load
+  Module-level helpers:
+    _load_dashscope2_api_key() -> reads from ~/.bashrc or env
+    _solve_captcha(captcha_b64) -> DashScope qwen3.5-flash vision reads 4-char CAPTCHA
+    _solve_captcha_from_screenshot(page, captcha_selector) [ASYNC]
+      -> screenshot CAPTCHA element with padding -> crop -> base64 -> _solve_captcha()
+  Convenience functions: refresh_sscp_auth(), ensure_fresh_sscp_auth(), is_sscp_auth_valid()
+
+ai_analysis.py (81 lines)
+  DashScope multimodal AI analysis of SSCP dashboard screenshots.
+  Uses shared /home/hermes/dashscope_config.py for client and model config.
+  Functions:
+    analyze_dashboard_with_ai(screenshot_path, analysis_type) -> parsed JSON
+      analysis_type: "sscp_dashboard"
+      Model: qwen-vl-plus (from shared dashscope_config)
+      Loads prompt from prompt_manager, reads screenshot, base64 encodes,
+      sends as multimodal message, extracts JSON from response
+    analyze_multiple_dashboards_with_ai(screenshot_paths, analysis_type) -> dict
+      Iterates {name: path} dict, returns {name: result}
+  External: shared dashscope_config.get_dashscope_client(), DASHSCOPE_VISION_MODEL
+
+prompt_manager.py (54 lines)
+  Loads AI prompts from markdown files in prompts/ directory.
+  Class PromptManager:
+    load_prompt(name) -> reads prompts/{name}.md content
+    format_prompt(name, **kwargs) -> string replacement on loaded prompt
+  Global instance: prompt_manager
+  Module convenience functions:
+    get_sscp_dashboard_prompt() -> load_prompt("sscp_dashboard")
+    format_prompt(name, **kwargs) -> prompt_manager.format_prompt()
+
+dingtalk_sender.py (81 lines)
+  DingTalk webhook sender with project-local log persistence.
+  Functions:
+    _write_log(content) -> logs/ding_send_{MM}_{DD}_{HH}.txt
+    send_via_webhook(content, at_all, at_mobiles) -> POST text msgtype
+    send_via_webhook_markdown(title, text, at_all, at_mobiles) -> POST markdown
+    send_alert_with_analysis(dashboard_name, analysis_result, at_all)
+      -> formats analysis into readable message -> send_via_webhook
+    upload_txt_via_webhook(file_path, title) -> reads file, sends as text message
+    send_message(content, msg_type, title, at_all, at_mobiles)
+      -> unified dispatcher: "text" -> send_via_webhook, "markdown" -> send_via_webhook_markdown
+  LOG_DIR: project-local logs/ (NOT /log/)
+  WEBHOOK_URL: from DINGTALK_WEBHOOK_URL env var
+
+run_once.py (486 lines)
+  Single-run Business Day Switch Query dashboard monitor.
+  DASHBOARDS: {"business_day_switch": {url, name, report_title}}
+  Flow: login -> navigate to dashboard -> screenshot -> DOM extraction -> AI analysis
+    -> build report -> send DingTalk -> save logs
+  Functions:
+    login_and_capture() [ASYNC] -> Playwright login + session restore + dashboard capture
+      Navigates to SSCP_LOGIN, restores saved storage/cookies, navigates to dashboard
+    extract_metrics(page) [ASYNC] -> DOM extraction of business day switch data
+      JS extraction: counters, panels, tables -> maps to metrics dict
+    analyze_dashboard_components(page, timestamp) [ASYNC]
+      -> JS extraction of headings, metrics, panels, charts, alerts
+      -> saves to media/sscp_dashboard_analysis_{timestamp}.txt
+    process_dashboard_in_session(auth_data) [ASYNC]
+      -> handles auth restoration and navigation in a single browser session
+      -> returns {screenshot_path, dom_analysis, timestamp, dashboard_config}
+    build_report(dashboard_data, ai_analysis) -> report dict
+      Merges DOM metrics + AI analysis, determines severity
+    send_dingtalk_alert(report) -> DingTalk markdown alert
+    save_ai_responses(reports) -> logs/sscp_analysis_*.txt
+    main() [ASYNC] -> ensure_fresh_auth -> process_dashboard -> build_report
+      -> send_dingtalk -> save
+
+run_jobs_check.py (571 lines) -- MAIN CRON ENTRY POINT
+  Checks 8 specific scheduled jobs one by one, navigates to Detail page,
+  reads first row of Detail List, verifies Task Status == "Succeeded".
+  JOBS list (name, display_name, is_microservice_filter):
+    1. mepArDailyUpload - AFC日终文件上送
+    2. brDailyFix - 日终定时任务(系统补录等)
+    3. compensateClean - transaction日终容量清理
+    4. channelCover - 支付渠道覆盖，日终2点30分执行
+    5. channelRelease - 支付渠道解约，日终2点15分执行
+    6. eodParam - payment获取eod参数定时调度
+    7. processTimeOutOrder - 处理超时订单
+    8. report (microservice filter) - schedule 所有报表的任务 (10 sub-jobs)
+  Functions:
+    search_by_job_name(page, job_name) [ASYNC]
+      -> types job name in search box -> clicks search -> waits for results
+      Returns: True if results found
+    search_by_microservice(page, microservice_name) [ASYNC]
+      -> selects microservice filter dropdown -> types name -> clicks search
+      Returns: True if results found
+    click_view_and_get_detail(page) [ASYNC]
+      -> clicks first result row -> clicks "Detail" button
+      -> waits for detail page to load
+      Returns: True if detail page loaded
+    parse_detail_page(page) [ASYNC]
+      -> reads Detail List table first row
+      -> extracts: execute_times, fail_times, task_status, last_execute_time
+      Returns: dict with parsed fields
+    check_report_jobs(page) [ASYNC]
+      -> special handler for "report" microservice group
+      -> iterates all sub-jobs (10), checks each one
+      Returns: list of job result dicts
+    check_all_jobs(page) [ASYNC]
+      -> iterates all 8 jobs, calls search + detail + parse for each
+      -> EPIPE recovery: up to 3 retry attempts on connection errors
+      Returns: list of {job_name, last_execute_time, task_status, succeeded}
+    build_report(job_results) -> report dict
+      -> per-job: Last Execute Time + Task Status
+      -> severity: CRITICAL if any job not Succeeded, NORMAL if all Succeeded
+    send_dingtalk_alert(report, account) -> DingTalk markdown alert
+      Message: "[06:00] Check the SSCP Schedule Jobs — Account: {account} — Severity: {sev}"
+    save_report(report) -> logs/sscp_jobs_{timestamp}.txt
+    main() [ASYNC] -> ensure_fresh_auth -> navigate to dashboard
+      -> check_all_jobs -> build_report -> send_dingtalk -> save_report
+
+test_sscp.py (184 lines)
+  Pytest test suite for SSCP Schedule Jobs Monitor.
+  Classes:
+    TestParseDatetime -> tests DD/MM/YY HH:MM:SS and DD/MM/YYYY HH:MM:SS parsing
+    TestIsWithinToday -> tests date validation against today
+    TestBuildReport -> tests report generation from job results
+      Verifies NORMAL severity when all jobs succeeded
+      Verifies WARNING severity when jobs have non-Succeeded status
+    TestSaveReport -> verifies log file creation in logs/
+    TestDingtalkSender -> tests logging and no-webhook behavior
+
+================================================================================
+PROMPT FILES (prompts/)
+================================================================================
+
+sscp_dashboard.md (13 lines)
+  AI prompt template for analyzing SSCP dashboard screenshots.
+  Requests JSON output with: total_jobs, success_count, failed_count,
+    pending_count, job_details[], severity, abnormalities, ai_notes (Chinese)
+
+================================================================================
+DATA DIRECTORIES
+================================================================================
+
+logs/ -- Job check reports + DingTalk send logs
+  Job reports: sscp_jobs_YYYYMMDD_HHMMSS.txt (one per daily run)
+    Contains per-job: Last Execute Time + Task Status + severity assessment
+  AI analysis: sscp_analysis_YYYYMMDD_HHMMSS.txt (from run_once.py)
+  DingTalk: ding_send_{MM}_{DD}_{HH}.txt (hourly rotation)
+
+media/ -- Dashboard screenshots
+  Screenshots: sscp_jobs_YYYYMMDD_HHMMSS.png (one per daily run)
+  Analysis: sscp_dashboard_analysis_YYYYMMDD_HHMMSS.txt (DOM extraction)
+  Legacy: business_day_switch_*.png, sscp_jobs_*.png (historical)
+
+================================================================================
+JSON/SESSION FILES
+================================================================================
+
+sscp_auth_cookies.json -- Persisted auth session
+  {timestamp, cookies, headers, session_info, storage: {cookies, localStorage,
+   sessionStorage}, session_id, url_at_capture}
+_job_result_0.json -- Debug artifact from job check development
+_job_result_1.json -- Debug artifact from job check development
+
+================================================================================
+EXTERNAL FILES
+================================================================================
+
+/home/hermes/dashscope_config.py
+  Shared DashScope config for all monitoring projects.
+  Provides: get_dashscope_client(), DASHSCOPE_VISION_MODEL, DASHSCOPE_API_KEY
+  Loads credentials from /root/.hermes/.env -> env -> ~/.bashrc
+
+/root/.hermes/scripts/sscp_jobs_monitor.sh
+  Cron wrapper (06:00 daily, no_agent=true)
+  Sources /root/.hermes/.env and ~/.bashrc, then:
+    cd /home/hermes/sscp && python3 run_jobs_check.py
+
+================================================================================
+DEPENDENCIES (requirements.txt)
+================================================================================
+
+playwright>=1.40.0   -- Browser automation (Chromium headless)
+requests>=2.31.0     -- HTTP client (DingTalk webhook)
+openai>=1.0.0        -- DashScope API client (OpenAI-compatible)
+
+================================================================================
+ENVIRONMENT VARIABLES
+================================================================================
+
+Required: SSCP_USERNAME, SSCP_PASSWORD, DINGTALK_WEBHOOK_URL
+Optional: DASHSCOPE2_API_KEY (for CAPTCHA solving, loaded from ~/.bashrc or env)
+Config loading priority: /root/.hermes/.env -> os.getenv -> ~/.bashrc -> fallback
