@@ -99,6 +99,15 @@ def calculate_severity(
                 message=f"HIGH FAILED JOBS: {failed} (threshold: {failed_threshold})",
             )
         )
+    elif failed > 0:
+        abnormalities.append(
+            Abnormality(
+                type="LOW_FAILED_JOBS",
+                value=failed,
+                threshold=failed_threshold,
+                message=f"FAILED JOBS: {failed} (within warning range 1-{failed_threshold})",
+            )
+        )
 
     timeout_threshold = th.get("timeout_jobs", 5)
     if timeout > timeout_threshold:
@@ -124,7 +133,7 @@ def calculate_severity(
 
     # --- Severity determination ---
     abn_types = {a.type for a in abnormalities}
-    if abn_types & {"TIMEOUT_JOBS", "NOT_EXECUTE_ON_TIME"}:
+    if abn_types & {"TIMEOUT_JOBS", "NOT_EXECUTE_ON_TIME", "HIGH_FAILED_JOBS"}:
         severity = Severity.CRITICAL
     elif abnormalities:
         severity = Severity.WARNING
