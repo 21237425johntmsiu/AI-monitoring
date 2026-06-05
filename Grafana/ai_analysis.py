@@ -2,20 +2,17 @@
 
 import base64
 import os
+import sys
 
-from openai import OpenAI
-from prompt_manager import get_grafana_analysis_prompt
-
-# Initialize OpenAI-compatible client for DashScope
-DASHSCOPE_API_KEY = os.getenv("DASHSCOPE2_API_KEY", "") or os.getenv("DASHSCOPE_API_KEY", "")
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from dashscope_config import get_dashscope_client, DASHSCOPE_VISION_MODEL, DASHSCOPE_API_KEY
 
 if DASHSCOPE_API_KEY:
-    client = OpenAI(
-        api_key=DASHSCOPE_API_KEY,
-        base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-    )
+    client = get_dashscope_client()
 else:
     client = None
+
+from prompt_manager import get_grafana_analysis_prompt
 
 
 def _encode_image(screenshot_path):
@@ -30,7 +27,7 @@ def analyze_screenshot(screenshot_path):
     Returns the raw text analysis from the AI.
     """
     if not client:
-        return {"error": "DASHSCOPE2_API_KEY not configured", "raw": ""}
+        return {"error": "DASHSCOPE_API_KEY not configured", "raw": ""}
 
     if not os.path.exists(screenshot_path):
         return {"error": f"Screenshot file not found: {screenshot_path}", "raw": ""}
@@ -65,9 +62,9 @@ def analyze_screenshot(screenshot_path):
 
     try:
         completion = client.chat.completions.create(
-            model="qwen3.5-flash",
+            model=DASHSCOPE_VISION_MODEL,
             messages=messages,
-            timeout=25,  # max 25 seconds for the API call
+            timeout=170,  # max 170 seconds for the API call
         )
         return {"analysis": completion.choices[0].message.content, "source": "ai"}
     except Exception as e:

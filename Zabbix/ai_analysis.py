@@ -5,13 +5,13 @@ Contains the AI analysis logic for Zabbix dashboard and problem analysis.
 
 import json
 import os
+import sys
 import base64
-from openai import OpenAI
 
-client = OpenAI(
-    api_key=os.getenv("DASHSCOPE2_API_KEY"),
-    base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
-)
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from dashscope_config import get_dashscope_client, DASHSCOPE_VISION_MODEL, DASHSCOPE_API_KEY as _API_KEY
+
+client = get_dashscope_client() if _API_KEY else None
 
 from prompt_manager import get_dashboard_analysis_prompt, format_prompt
 
@@ -56,7 +56,7 @@ def analyze_dashboard_with_ai(screenshot_path, analysis_type="zabbix_problems"):
     ]
 
     completion = client.chat.completions.create(
-        model="qwen3.5-flash",
+        model=DASHSCOPE_VISION_MODEL,
         messages=messages,
     )
 
@@ -104,7 +104,7 @@ Provide your analysis in Chinese. Be concise but thorough."""
     ]
 
     completion = client.chat.completions.create(
-        model="qwen3.5-flash",
+        model=DASHSCOPE_VISION_MODEL,
         messages=messages,
     )
 
@@ -147,7 +147,7 @@ def extract_specific_metric(screenshot_path, metric_name):
     ]
 
     completion = client.chat.completions.create(
-        model="qwen3.5-flash",
+        model=DASHSCOPE_VISION_MODEL,
         messages=messages,
     )
 

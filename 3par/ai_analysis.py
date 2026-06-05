@@ -2,14 +2,13 @@
 
 import json
 import os
+import sys
 import base64
-from openai import OpenAI
 
-# Initialize OpenAI-compatible client for DashScope
-client = OpenAI(
-    api_key=os.getenv("DASHSCOPE2_API_KEY"),
-    base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
-)
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from dashscope_config import get_dashscope_client, DASHSCOPE_VISION_MODEL, DASHSCOPE_API_KEY as _API_KEY
+
+client = get_dashscope_client() if _API_KEY else None
 
 # Import prompt manager
 from prompt_manager import (
@@ -29,7 +28,7 @@ def _call_ai(messages):
     """Common AI call logic with JSON extraction."""
     try:
         completion = client.chat.completions.create(
-            model="qwen3.5-flash",
+            model=DASHSCOPE_VISION_MODEL,
             messages=messages,
         )
         output = completion.choices[0].message.content
@@ -56,8 +55,8 @@ def _call_ai_text(prompt, system_data):
 
 def analyze_dashboard_with_ai(screenshot_path):
     """Use DashScope multimodal model to analyze 3PAR dashboard screenshot."""
-    if not os.getenv("DASHSCOPE2_API_KEY"):
-        return {"error": "DASHSCOPE2_API_KEY not configured", "raw": ""}
+    if not client:
+        return {"error": "DASHSCOPE_API_KEY not configured", "raw": ""}
 
     if not os.path.exists(screenshot_path):
         return {"error": f"Screenshot file not found: {screenshot_path}", "raw": ""}
@@ -96,8 +95,8 @@ def analyze_dashboard_with_ai(screenshot_path):
 
 def analyze_alerts_with_ai(screenshot_path):
     """Use DashScope multimodal model to analyze 3PAR alerts screenshot."""
-    if not os.getenv("DASHSCOPE2_API_KEY"):
-        return {"error": "DASHSCOPE2_API_KEY not configured", "raw": ""}
+    if not client:
+        return {"error": "DASHSCOPE_API_KEY not configured", "raw": ""}
 
     if not os.path.exists(screenshot_path):
         return {"error": f"Screenshot file not found: {screenshot_path}", "raw": ""}
@@ -136,8 +135,8 @@ def analyze_alerts_with_ai(screenshot_path):
 
 def analyze_system_spec_with_ai(system_data):
     """Analyze system spec data (JSON) with AI and return assessment."""
-    if not os.getenv("DASHSCOPE2_API_KEY"):
-        return {"error": "DASHSCOPE2_API_KEY not configured"}
+    if not client:
+        return {"error": "DASHSCOPE_API_KEY not configured"}
 
     prompt = """你是一个3PAR存储系统专家，请分析以下系统规格数据并返回JSON格式的分析报告。
 

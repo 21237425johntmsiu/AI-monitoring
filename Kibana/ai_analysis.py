@@ -5,31 +5,12 @@ Uses OpenAI-compatible DashScope API for multimodal analysis.
 
 import json
 import os
-import re
-from openai import OpenAI
+import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from dashscope_config import get_dashscope_client, DASHSCOPE_VISION_MODEL, DASHSCOPE_API_KEY as _API_KEY
 
-def _load_dashscope2_api_key():
-    """Load DASHSCOPE2_API_KEY from ~/.bashrc (source of truth), fallback to env."""
-    bashrc = os.path.expanduser("~/.bashrc")
-    if os.path.exists(bashrc):
-        with open(bashrc, "r") as f:
-            for line in f:
-                m = re.search(r'export\s+DASHSCOPE2_API_KEY=["\']?([^"\'\s]+)["\']?', line)
-                if m:
-                    return m.group(1)
-    return os.getenv("DASHSCOPE2_API_KEY")
-
-
-def _get_client():
-    """Create OpenAI client with DashScope international endpoint."""
-    api_key = _load_dashscope2_api_key()
-    if not api_key:
-        raise ValueError("DASHSCOPE2_API_KEY not configured")
-    return OpenAI(
-        api_key=api_key,
-        base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-    )
+client = get_dashscope_client() if _API_KEY else None
 
 
 from prompt_manager import get_dashboard_analysis_prompt, format_prompt
@@ -37,9 +18,8 @@ from prompt_manager import get_dashboard_analysis_prompt, format_prompt
 
 def analyze_dashboard_with_ai(screenshot_path, analysis_type="standard"):
     """Use DashScope multimodal model to analyze dashboard screenshot"""
-    api_key = _load_dashscope2_api_key()
-    if not api_key:
-        return {"error": "DASHSCOPE2_API_KEY not configured", "raw": ""}
+    if not client:
+        return {"error": "DASHSCOPE_API_KEY not configured", "raw": ""}
 
     if not os.path.exists(screenshot_path):
         return {"error": f"Screenshot file not found: {screenshot_path}", "raw": ""}
@@ -59,7 +39,7 @@ def analyze_dashboard_with_ai(screenshot_path, analysis_type="standard"):
     except FileNotFoundError:
         prompt = get_dashboard_analysis_prompt()
 
-    client = _get_client()
+
 
     with open(screenshot_path, "rb") as f:
         import base64
@@ -79,7 +59,7 @@ def analyze_dashboard_with_ai(screenshot_path, analysis_type="standard"):
     ]
 
     completion = client.chat.completions.create(
-        model="qwen3.5-flash",
+        model=DASHSCOPE_VISION_MODEL,
         messages=messages,
     )
 
@@ -114,14 +94,13 @@ def extract_specific_metric(screenshot_path, metric_name):
         prompt = f"""Focus specifically on extracting the value for {metric_name} from this dashboard screenshot.
         Return ONLY the numerical value or 'N/A' if not visible, Use Chinese to answer:"""
 
-    api_key = _load_dashscope2_api_key()
-    if not api_key:
-        return {"error": "DASHSCOPE2_API_KEY not configured", "raw": ""}
+    if not client:
+        return {"error": "DASHSCOPE_API_KEY not configured", "raw": ""}
 
     if not os.path.exists(screenshot_path):
         return {"error": f"Screenshot file not found: {screenshot_path}", "raw": ""}
 
-    client = _get_client()
+
 
     with open(screenshot_path, "rb") as f:
         import base64
@@ -141,7 +120,7 @@ def extract_specific_metric(screenshot_path, metric_name):
     ]
 
     completion = client.chat.completions.create(
-        model="qwen3.5-flash",
+        model=DASHSCOPE_VISION_MODEL,
         messages=messages,
     )
 
