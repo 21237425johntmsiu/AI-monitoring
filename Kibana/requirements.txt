@@ -1,0 +1,17 @@
+# Kibana Monitor — pinned dependencies
+# Install: pip install -r requirements.txt
+
+langchain-core==0.3.28
+langchain-openai==0.2.14
+langchain-community==0.3.13
+pydantic==2.10.4
+playwright==1.49.1
+openai==1.58.1
+requests==2.32.3
+
+# Dev dependencies (optional)
+# pytest==8.3.4
+# pytest-asyncio==0.24.0
+# pytest-cov==6.0.0
+# ruff==0.8.4
+# mypy==1.14.1

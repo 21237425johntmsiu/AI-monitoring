@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "kibana-monitor"
+version = "2.0.0"
+description = "SSCP Kibana Dashboard Monitoring Suite — LangChain + Chat Memory"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Proprietary"}
+authors = [
+    {name = "SSCP Ops Team"},
+]
+dependencies = [
+    "langchain-core>=0.3.0,<0.4",
+    "langchain-openai>=0.2.0,<0.3",
+    "langchain-community>=0.3.0,<0.4",
+    "pydantic>=2.0,<3",
+    "playwright>=1.40,<2",
+    "openai>=1.0,<2",
+    "requests>=2.31,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=4.1",
+    "ruff>=0.1.0",
+    "mypy>=1.7",
+]
+
+[project.scripts]
+kibana-monitor = "kibana_monitor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-06-04T06:01:52.200938",
+  "timestamp": "2026-06-05T06:02:05.429937",
   "cookies": [
     {
       "name": "sid",
-      "value": "Fe26.2**e2cc8077432e311825305ebdc2ffa9b1a8a63b0efcb9225327707940b9517d7d*KZf3pDH67Ciy8hEhTr3TaA*itb5R8UoUOp8KnYrjgAvDJbGIfCo970ldrD3FspT66KyYTOelF7dm3FLgXZV_IWrCiGYsYdmWXdXmPgly9UhELTFG4Vk3o05shYvhc-uPzxkg-ysEyO8HoBBqd7OCcX8cXOgFU44LAp3hcwp5innVA**ab2f450c56e3960210cf02e5b3f2b70a97b618ae45fa5642488113b46ccd3776*ukDqu5nIFC2Li9WzWLJvN--BjVJ3ZlyX3TU-f06Ygow",
+      "value": "Fe26.2**3c5a6010d1e2bb21580ce831ad6935aac39d374d69bb1354bca5f3e1e7f13df8*lKf95PAzv1nGJca9AqtjuQ*VifECo_SzbahUn47RCYM3hWA2TzmYgUh_RT3GFYPCO-tGiCQ5pOW9Fa7JG3aeummSmkpA0KH5GEAYQmeYEHm9UgRSBad1H4Xq0ssLdfzrX5G512bSOgfGrxj_j6saAhwEQ1r-hCtgwxnJ33ju_3kYg**45b470fe33b630278d5c612283ebce3db6214c5356c7418d42236ef113b58786*3KJFbKuqG_nSSH50Wo8fOgerfrtfKRbkUVVVYo8FxxA",
       "domain": "kibana001.sscp.mtr.com.hk",
       "path": "/",
       "expires": -1,
@@ -23,7 +23,7 @@
     "cookies": [
       {
         "name": "sid",
-        "value": "Fe26.2**e2cc8077432e311825305ebdc2ffa9b1a8a63b0efcb9225327707940b9517d7d*KZf3pDH67Ciy8hEhTr3TaA*itb5R8UoUOp8KnYrjgAvDJbGIfCo970ldrD3FspT66KyYTOelF7dm3FLgXZV_IWrCiGYsYdmWXdXmPgly9UhELTFG4Vk3o05shYvhc-uPzxkg-ysEyO8HoBBqd7OCcX8cXOgFU44LAp3hcwp5innVA**ab2f450c56e3960210cf02e5b3f2b70a97b618ae45fa5642488113b46ccd3776*ukDqu5nIFC2Li9WzWLJvN--BjVJ3ZlyX3TU-f06Ygow",
+        "value": "Fe26.2**3c5a6010d1e2bb21580ce831ad6935aac39d374d69bb1354bca5f3e1e7f13df8*lKf95PAzv1nGJca9AqtjuQ*VifECo_SzbahUn47RCYM3hWA2TzmYgUh_RT3GFYPCO-tGiCQ5pOW9Fa7JG3aeummSmkpA0KH5GEAYQmeYEHm9UgRSBad1H4Xq0ssLdfzrX5G512bSOgfGrxj_j6saAhwEQ1r-hCtgwxnJ33ju_3kYg**45b470fe33b630278d5c612283ebce3db6214c5356c7418d42236ef113b58786*3KJFbKuqG_nSSH50Wo8fOgerfrtfKRbkUVVVYo8FxxA",
         "domain": "kibana001.sscp.mtr.com.hk",
         "path": "/",
         "expires": -1,
@@ -34,7 +34,7 @@
     ],
     "origins": []
   },
-  "session_id": "1780524112.206598",
+  "session_id": "1780610525.431519",
   "url_at_capture": "https://kibana001.sscp.mtr.com.hk/login.php",
   "api_login_success": true
 }

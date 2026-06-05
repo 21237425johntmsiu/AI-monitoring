@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project-specific
+kibana_auth_tokens.json
+media/
+logs/
+memory/chat_history/
+memory/trends/
+
+# Old flat files (superseded by src/kibana_monitor/)
+# Uncomment after migration is verified:
+# ai_analysis.py
+# config.py
+# dingtalk_sender.py
+# kibana_monitor.py
+# kibana_token_manager.py
+# prompt_manager.py
+# run_batch_job_monitor.py
+# run_cpp_payment_monitor.py
+# run_monitor_and_alert.py
+# run_once.py
