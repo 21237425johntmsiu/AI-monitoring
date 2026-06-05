@@ -50,9 +50,8 @@ def send_via_webhook(
     dict
         DingTalk API response JSON, or a stub if webhook is not configured.
     """
-    _write_send_log(content)
-
     if not DINGTALK_WEBHOOK_URL:
+        _write_send_log(content)
         logger.warning("DINGTALK_WEBHOOK_URL not set — message logged only")
         return {"errcode": 0, "errmsg": "ok (logged only)"}
 
@@ -97,9 +96,8 @@ def send_via_webhook_markdown(
     dict
         DingTalk API response JSON, or a stub if webhook is not configured.
     """
-    _write_send_log(text)
-
     if not DINGTALK_WEBHOOK_URL:
+        _write_send_log(text)
         logger.warning("DINGTALK_WEBHOOK_URL not set — message logged only")
         return {"errcode": 0, "errmsg": "ok (logged only)"}
 
