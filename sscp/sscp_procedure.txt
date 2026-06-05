@@ -143,7 +143,7 @@ run_jobs_check.py (571 lines) -- MAIN CRON ENTRY POINT
     5. channelRelease - 支付渠道解约，日终2点15分执行
     6. eodParam - payment获取eod参数定时调度
     7. processTimeOutOrder - 处理超时订单
-    8. report (microservice filter) - schedule 所有报表的任务 (10 sub-jobs)
+    8. report (microservice filter) - schedule 所有报表的任务 (dynamic sub-job count from table)
   Functions:
     search_by_job_name(page, job_name) [ASYNC]
       -> types job name in search box -> clicks search -> waits for results
