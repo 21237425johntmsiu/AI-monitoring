@@ -4,181 +4,357 @@ KIBANA DASHBOARD MONITORING SUITE - DETAILED DIRECTORY STRUCTURE
 ================================================================================
 
 OVERVIEW:
-  Automated monitoring of 2 Kibana dashboards: SSCP Scheduled Job Monitoring (batch jobs)
-  and SSCP Dashboard (CPP payment success). Captures dashboard screenshots via Playwright,
-  extracts DOM metrics, runs DashScope qwen3.5-flash AI analysis, sends DingTalk alerts.
+  Automated monitoring of 2 Kibana dashboards: SSCP Scheduled Job Monitoring
+  (batch jobs) and SSCP Dashboard (CPP payment success). Captures dashboard
+  screenshots via Playwright, extracts DOM metrics, runs DashScope qwen-vl-plus
+  AI analysis via LangChain LCEL chains with chat memory, sends DingTalk alerts.
   Two cron jobs: 04:00 (batch jobs, --choice 1) and 06:00 (CPP payments, --choice 2).
 
+ARCHITECTURE:
+  - LangChain LCEL (langchain-core, langchain-openai) for structured AI analysis
+  - Pydantic output parsers for guaranteed JSON schema from LLM
+  - Chat memory (JSONL append-only store) for per-dashboard historical context
+  - DashScope cn-hongkong MaaS endpoint with qwen-vl-plus vision model
+  - Shared DashScope config via /home/hermes/dashscope_config.py
+
 FLOW:
-  KibanaTokenManager.ensure_fresh_token() -> capture_single_dashboard(key)
-  -> _extract_metrics(page) -> build_single_report() [AI + DOM]
-  -> send_single_dingtalk_report() -> cleanup_old_media()
+  scripts/run_once.py --choice N
+  -> KibanaTokenManager.ensure_fresh_token()
+  -> capture_single_dashboard(key)  [Playwright + 300s render wait]
+  -> analyze_dashboard()            [LLM chain + severity merge + memory save]
+  -> build_single_report()          [merge AI + DOM metrics]
+  -> send_via_webhook_markdown()    [DingTalk markdown alert]
+  -> save_ai_responses()            [log AI output]
+  -> cleanup_old_media()            [delete files > 1 day old]
 
 ================================================================================
-PYTHON SOURCE FILES - CORE MODULES
+PACKAGE STRUCTURE - src/kibana_monitor/
 ================================================================================
 
-config.py (79 lines)
-  Centralized configuration for Kibana automation.
-  KIBANA_HOST = "https://kibana001.sscp.mtr.com.hk"
-  KIBANA_LOGIN = "{KIBANA_HOST}/login.php"
-  DASHBOARDS dict (2 entries):
-    "sscp_job_monitoring": id "d8540070-3248-11eb-8c35-f79b32ad9029",
-      name "SSCP Scheduled Job Monitoring", render_wait=300, analysis_type="scheduled_job"
-    "sscp_dashboard": id "357c0e30-f8d0-11ea-8778-5f227723dc55",
-      name "SSCP Dashboard", render_wait=300, analysis_type="app_dashboard"
-  USERNAME: from env KIBANA_USERNAME, default "aliops1"
-  PASSWORD: from env KIBANA_PASSWORD, default "Kibana001"
-  THRESHOLDS: failed_jobs:50, timeout_jobs:5, not_execute_on_time:0,
-              success_count_drop:1000
-  BROWSER_ARGS: --no-sandbox, --disable-setuid-sandbox, --disable-dev-shm-usage, etc.
-  BROWSER_CONFIG: headless Chromium 1920x1080
-  SPA_RENDER_WAIT: 25s, AUTH_WAIT: 40s, NAVIGATION_TIMEOUT: 120s
-  MEDIA_RETENTION_DAYS: 1
+__init__.py (3 lines)
+  Package metadata: __version__ = "2.0.0"
 
-ai_analysis.py (149 lines)
-  DashScope multimodal AI analysis of Kibana screenshots.
-  Functions:
-    _load_dashscope2_api_key() -> reads from ~/.bashrc or env
-    _get_client() -> OpenAI client (dashscope-intl.aliyuncs.com)
-    analyze_dashboard_with_ai(screenshot_path, analysis_type) -> parsed JSON
-      prompt_type_map: "scheduled_job"->"sscp_scheduled_job",
-                       "app_dashboard"->"sscp_app_dashboard"
-      Model: qwen3.5-flash, timeout: 170s
-    analyze_multiple_dashboards_with_ai(screenshot_paths, analysis_type) -> dict
-    extract_specific_metric(screenshot_path, metric_name) -> {metric, value}
-  External: DashScope API (DASHSCOPE2_API_KEY from ~/.bashrc)
+config/
+  __init__.py (5 lines)
+    Re-exports: from .settings import * ; from .dashboards import DASHBOARDS, THRESHOLDS
 
-prompt_manager.py (82 lines)
-  Loads and manages AI prompts from markdown files.
-  Class PromptManager:
-    load_prompt(name) -> prompt text from prompts/{name}.md
-    format_prompt(name, **kwargs) -> formatted prompt
-    get_dashboard_analysis_prompt() -> backward compat -> sscp_scheduled_job
-    get_sscp_scheduled_job_prompt() -> batch job analysis prompt
-    get_sscp_dashboard_prompt() -> CPP payment dashboard prompt
-    get_specific_metric_prompt(metric_name) -> targeted metric prompt
-  Module convenience functions mirror class methods.
+  settings.py (75 lines)
+    Centralized configuration for Kibana automation.
+    KIBANA_HOST = "https://kibana001.sscp.mtr.com.hk"
+    KIBANA_LOGIN = "{KIBANA_HOST}/login.php"
+    USERNAME: from env KIBANA_USERNAME, default "aliops1"
+    PASSWORD: from env KIBANA_PASSWORD, default "Kibana001"
+    TOKEN_FILE: Path("kibana_auth_tokens.json")
+    MEDIA_DIR: Path("media"), LOG_DIR: Path("logs")
+    CHAT_HISTORY_DIR: Path("memory/chat_history")
+    MEMORY_WINDOW_SIZE: 5
+    BROWSER_ARGS: --no-sandbox, --disable-setuid-sandbox, --disable-dev-shm-usage, etc.
+    BROWSER_CONFIG: headless Chromium 1920x1080
+    SPA_RENDER_WAIT: 25s, AUTH_WAIT: 40s, NAVIGATION_TIMEOUT: 120s
+    MEDIA_RETENTION_DAYS: 1
+    LLM_MODEL: "qwen-vl-plus"
+    LLM_TIMEOUT: 170s
+    DASHSCOPE_BASE_URL: cn-hongkong MaaS endpoint
+      (loaded from /root/.hermes/.env or env or ~/.bashrc)
+    DINGTALK_WEBHOOK_URL: from env
 
-kibana_monitor.py (862 lines) -- CORE SHARED MODULE
-  Login, dashboard capture, DOM extraction, AI analysis, reporting, DingTalk, cleanup.
-  Functions:
-    login_and_capture_tokens() [ASYNC] -> Playwright login to Kibana,
-      captures /api/security/v1/login response (204=success), saves cookies+headers+storage
-    _safe_fill(page, primary_selector, text, fallback) [ASYNC] -> form fill with fallback
+  dashboards.py (31 lines)
+    THRESHOLDS: failed_jobs:50, timeout_jobs:5, not_execute_on_time:0,
+                success_count_drop:1000
+    DASHBOARDS dict (2 entries):
+      "sscp_job_monitoring": id "d8540070-3248-11eb-8c35-f79b32ad9029",
+        name "SSCP Scheduled Job Monitoring", render_wait=300,
+        analysis_type="scheduled_job"
+      "sscp_dashboard": id "357c0e30-f8d0-11ea-8778-5f227723dc55",
+        name "SSCP Dashboard", render_wait=300,
+        analysis_type="app_dashboard"
+
+auth/
+  __init__.py
+  token_manager.py (191 lines)
+    Kibana auth token management with daily refresh.
+    Class KibanaTokenManager:
+      is_token_expired() -> bool (24h expiry)
+      get_current_token_age_hours() -> float
+      refresh_token() [ASYNC] -> Playwright login, saves cookies+headers+storage
+      load_token() -> reads from TOKEN_FILE
+      ensure_fresh_token() [ASYNC] -> refresh if expired, else load
+    Module functions: refresh_kibana_token(), ensure_fresh_kibana_token(),
+      is_kibana_token_valid()
+
+capture/
+  __init__.py
+  browser.py (56 lines)
+    Playwright browser lifecycle management.
+    managed_browser() -> async context manager, launches headless Chromium
+    managed_browser_with_cookies(cookies) -> same, injects auth cookies
+
+  login.py (133 lines)
+    Kibana login flow via Playwright.
+    login_and_capture_tokens() [ASYNC] -> login, capture /api/security/v1/login
+      response (204=success), save cookies+headers+storage to TOKEN_FILE
+      Returns (success: bool, final_url: str)
+    _safe_fill(page, primary_selector, text, fallback) -> form fill with fallback
+
+  dashboard.py (98 lines)
+    Dashboard navigation, screenshot, and DOM extraction orchestration.
     capture_single_dashboard(key, auth_data) [ASYNC]
-      -> opens browser, adds cookies, navigates to dashboard URL, waits render_wait,
-         takes full-page screenshot, extracts DOM analysis and metrics
+      -> opens browser with cookies, navigates to dashboard URL,
+         waits render_wait seconds, takes full-page screenshot,
+         extracts DOM analysis and metrics
       Returns: {screenshot_path, dom_analysis, timestamp, dashboard_config}
     capture_all_dashboards(auth_data) [ASYNC] -> iterates all DASHBOARDS sequentially
-    _save_dashboard_analysis(page, timestamp) [ASYNC]
-      -> JS extraction: headings, .euiStat metrics, .euiPanel panels, tables, charts
+
+  dom_extractor.py (173 lines)
+    DOM metric extraction from Kibana dashboard pages.
+    save_dashboard_analysis(page, timestamp) [ASYNC]
+      -> JS extraction: headings, .euiStat metrics, .euiPanel panels,
+         tables, charts, alerts
       -> saves to media/sscp_dashboard_analysis_{timestamp}.txt
-    _extract_metrics(page) [ASYNC]
+    extract_metrics(page) [ASYNC]
       -> JS: counters and panels -> maps to batch_failed, batch_timeout,
          batch_not_execute, schedule_success_count
       -> applies THRESHOLDS -> severity (CRITICAL/WARNING/NORMAL)
-    build_single_report(dashboard_data) -> report dict
-      Calls analyze_dashboard_with_ai(), merges AI + DOM results
-      Different logic for sscp_dashboard (API fail rates) vs job monitoring (batch counts)
-    build_reports(dashboard_data) -> {key: report_dict}
+      NOTE: DOM extraction is unreliable for Kibana shadow DOM / iframes;
+            LLM vision analysis is the primary data source.
+
+llm/
+  __init__.py
+  model.py (71 lines)
+    ChatOpenAI wrapper configured for DashScope (qwen-vl-plus).
+    _load_dashscope_api_key() -> loads from /root/.hermes/.env, env, or ~/.bashrc
+    get_chat_model(model, temperature, timeout) -> ChatOpenAI instance
+      pointed at cn-hongkong MaaS endpoint
+
+  chains/
+    __init__.py
+    analysis_chain.py (109 lines)
+      LCEL chain for dashboard image analysis (scheduled jobs & app dashboard).
+      build_analysis_chain(analysis_type) -> RunnableLambda
+        Input: {"image_base64": str}
+        Output: JobAnalysis or DashboardAnalysis (Pydantic)
+        Flow: prepare messages -> invoke model -> parse output
+      analyze_screenshot(screenshot_path, analysis_type) -> Pydantic model
+        Convenience: reads file, base64 encodes, runs chain
+
+    metric_chain.py
+      LCEL chain for targeted metric extraction from screenshots.
+
+    trend_chain.py
+      LCEL chain for trend analysis using chat memory history.
+
+  parsers/
+    __init__.py
+    output_parsers.py (123 lines)
+      Pydantic output models and parsers for LLM responses.
+      JobAnalysis: schedule_success_count, batch_failed, batch_timeout,
+        batch_not_execute, total_abnormal_jobs, top_failed_job,
+        top_failed_job_count, timeout_job, timeout_count, severity,
+        abnormalities (list[str], Chinese), notes (Chinese)
+      DashboardAnalysis: key_metrics (dict), api_endpoints (list[APIEndpoint]),
+        no_results_panels (list[str]), severity, abnormalities, notes
+      APIEndpoint: path, request_count, success_count, fail_count,
+        fail_rate (str), process_time_ms
+      MetricExtraction: metric, value, confidence
+      Parser factories: get_job_parser(), get_dashboard_parser(), get_metric_parser()
+
+  prompts/
+    __init__.py
+    scheduled_job.py (49 lines)
+      ChatPromptTemplate for SSCP Scheduled Job dashboard analysis.
+      10 panels: ScheduleSuccessCount, Failed/Timeout/NotExecuteOnTime heatmaps,
+        Failed/Timeout/NotExecute batch counters, Failed Jobs Distribution,
+        Abnormal Batch Jobs pie chart, Abnormal Batch Job table
+      Severity: CRITICAL if batch_failed>50 OR batch_timeout>5 OR not_execute>0
+        WARNING if batch_failed 1-50; NORMAL if all within range
+      Guidelines: abnormalities in Chinese, notes one-line Chinese summary
+
+    app_dashboard.py (72 lines)
+      ChatPromptTemplate for SSCP App Dashboard (CPP) analysis.
+      Panels: Traffic (tapin/tapout), Anti-Pass, Process Time (TD/SSCP),
+        API Endpoint table, APP Journey metrics
+      Severity: CRITICAL if API fail rate>5% or 0 success with >0 requests
+        WARNING if fail rate 1-5% or process time>3000ms
+      Guidelines: extract ALL metrics + API endpoints, abnormalities in Chinese
+
+    trend_analysis.py
+      Prompt template for trend analysis using historical chat memory.
+
+  memory/
+    __init__.py
+    store.py (84 lines)
+      JSONL file store for chat history - one file per dashboard.
+      Class MemoryStore:
+        append(dashboard_name, metrics, severity, ai_summary)
+          -> appends JSON line to CHAT_HISTORY_DIR/{dashboard_name}.jsonl
+        load(dashboard_name, limit) -> list[dict], most-recent-last
+        load_recent(dashboard_name, window_size) -> convenience wrapper
+        count(dashboard_name) -> int
+
+    chat_memory.py (89 lines)
+      Chat memory wrapper - windowed history for dashboard context.
+      Implements k-window concept natively using JSONL store.
+      Class ChatMemory(k=MEMORY_WINDOW_SIZE):
+        format_history_as_context(records) -> formatted multi-line string
+        get_context_string(dashboard_name) -> loads recent records, formats
+        save_run(dashboard_name, metrics, severity, ai_summary)
+        get_memory_variables() -> LangChain-compatible stub
+
+    summarizer.py
+      Memory summarization utilities for long history compression.
+
+analysis/
+  __init__.py
+  analyzer.py (196 lines)
+    Dashboard analysis orchestrator.
+    analyze_dashboard(dashboard_key, screenshot_path, dom_analysis, use_memory=True)
+      Steps:
+        1. Load historical context from ChatMemory (if use_memory)
+        2. Invoke analyze_screenshot() (LLM chain) with screenshot
+        3. Merge LLM output with DOM-extracted metrics (_extract_ai_values)
+        4. Calculate severity via threshold logic (calculate_severity)
+        5. AI severity can escalate (never downgrade) DOM severity
+        6. Collect AI-detected abnormalities
+        7. Persist full merged_values to chat memory
+      Returns: {severity, metrics, abnormalities, abnormality_messages,
+                ai_notes, ai_error, ai_raw}
+    _extract_ai_values(ai) -> handles both JobAnalysis and DashboardAnalysis
+      (batch keys + key_metrics + api_endpoints + no_results_panels)
     _parse_fail_rate(rate_str) -> float ("98.87%" -> 98.87)
+    _severity_rank(sev) -> int for escalation comparison
+
+  severity.py (149 lines)
+    Severity threshold logic for Kibana dashboard metrics.
+    Enum Severity: CRITICAL, WARNING, NORMAL, UNKNOWN, SYSTEM_ERROR
+    Dataclass Abnormality: type, value, threshold, message
+    Dataclass SeverityResult: severity, abnormalities, values
+      Property: abnormality_messages -> list[str]
+    calculate_severity(metrics, thresholds) -> SeverityResult
+      Checks: HIGH_FAILED_JOBS (>50), LOW_FAILED_JOBS (1-50),
+              TIMEOUT_JOBS (>5), NOT_EXECUTE_ON_TIME (>0)
+      Severity: CRITICAL if TIMEOUT/NOT_EXECUTE/HIGH_FAILED present
+                WARNING if any abnormality, NORMAL otherwise
+
+reporting/
+  __init__.py
+  builder.py (139 lines)
+    Report builder — transforms capture + analysis data into report dicts.
+    build_single_report(dashboard_key, dashboard_data) [ASYNC] -> report dict
+      Calls analyze_dashboard(), merges AI + DOM, builds metrics sub-dict
+      Different logic for sscp_dashboard (API fail rates) vs job monitoring
+    build_reports(dashboard_data) -> {key: report_dict}
+    _build_metrics_for_key(key, ai, values) -> metrics sub-dict
+    _parse_fail_rate(rate_str) -> float
+
+  dingtalk.py (119 lines)
+    DingTalk webhook sender — unified log path + HTTP dispatch.
+    send_via_webhook(content, at_all, at_mobiles) -> DingTalk API response
+      Logs only when DINGTALK_WEBHOOK_URL not configured
+    send_via_webhook_markdown(title, text, at_all, at_mobiles) -> API response
+      Logs only when DINGTALK_WEBHOOK_URL not configured
+    _write_send_log(content) -> LOG_DIR/ding_send_{HH}.txt
+
+  formatter.py (107 lines)
+    DingTalk message formatter — builds markdown content from report dicts.
     build_dingtalk_message(report) -> (markdown_content, msg_title)
-    write_dingtalk_log(content, title, write_mode) -> LOG_DIR/ding_send_{HH}.txt
-    send_single_dingtalk_report(key, report) -> MSG_TEMPLATES:
+      Emoji: ✅ NORMAL, 🟡 WARNING, 🔴 CRITICAL, ❌ SYSTEM_ERROR
+      Sections: Key Metrics, Abnormal Situations, AI Analysis, Screenshot
+    build_simple_message(dashboard_key, report) -> short one-line message
+    MSG_TEMPLATES:
       sscp_job_monitoring: "[04:00] Check the Batch Job Status — Severity: {sev}"
       sscp_dashboard:      "[06:00] Confirm CPP Payment Success — Severity: {sev}"
-    send_dingtalk_reports(reports) -> iterates ordered keys, logs + webhook
-    cleanup_old_media(days) -> deletes files older than MEDIA_RETENTION_DAYS
-    run_single_cycle(dashboard_filter) [ASYNC] -> main orchestrator:
-      login -> ensure_fresh_token -> capture -> build_reports -> send -> save
+
+storage/
+  __init__.py
+  log_writer.py (170 lines)
+    Unified log writer — writes monitoring logs to LOG_DIR.
+    Class LogWriter:
+      append(content, separator) -> Path
+      write_report_log(content, title, write_mode) -> Path
+        Adds header: Sent at, Report name, separator
+    write_dingtalk_log(content, title, write_mode) -> convenience function
     save_ai_responses(reports) -> LOG_DIR/ai_analysis_{timestamp}.txt
+      Per-dashboard: severity, AI notes, key metrics, abnormalities
 
-kibana_token_manager.py (196 lines)
-  Kibana auth token management with daily refresh.
-  Class KibanaTokenManager:
-    is_token_expired() -> bool (24h expiry)
-    get_current_token_age_hours() -> float
-    refresh_token() [ASYNC] -> Playwright login, saves cookies+headers+storage
-    load_token() -> reads from TOKEN_FILE
-    ensure_fresh_token() [ASYNC] -> refresh if expired, else load
-  Module functions: refresh_kibana_token(), ensure_fresh_kibana_token(),
-    is_kibana_token_valid()
+  media_manager.py (90 lines)
+    Media file manager — screenshot persistence and cleanup.
+    save_screenshot(image_bytes, dashboard_key, timestamp) -> filepath
+    cleanup_old_media(days) -> (deleted_count, freed_bytes)
+      Deletes files older than MEDIA_RETENTION_DAYS from MEDIA_DIR
 
-dingtalk_sender.py (52 lines)
-  DingTalk webhook sender with /log/ persistence.
-  Functions:
-    _write_log(content) -> /log/ding_send_{MM}_{DD}_{HH}.txt
-    send_via_webhook(content, at_all, at_mobiles) -> POST text
-    send_via_webhook_markdown(title, text, at_all, at_mobiles) -> POST markdown
+pipelines/
+  __init__.py
+  batch_job_pipeline.py (93 lines)
+    Batch Job Monitor pipeline — end-to-end for sscp_job_monitoring.
+    run_batch_job_monitor() [ASYNC] -> dict
+      Steps: login -> ensure_fresh_token -> capture("sscp_job_monitoring")
+             -> build_single_report -> build_dingtalk_message
+             -> send_via_webhook_markdown -> save_ai_responses -> cleanup
+      Returns: {success, report, send_result, dashboard_key}
+
+  cpp_payment_pipeline.py (93 lines)
+    CPP Payment Monitor pipeline — end-to-end for sscp_dashboard.
+    run_cpp_payment_monitor() [ASYNC] -> dict
+      Steps: login -> ensure_fresh_token -> capture("sscp_dashboard")
+             -> build_single_report -> build_dingtalk_message
+             -> send_via_webhook_markdown -> save_ai_responses -> cleanup
+      Returns: {success, report, send_result, dashboard_key}
 
 ================================================================================
-ENTRY POINT SCRIPTS
+ENTRY POINT SCRIPTS - scripts/
 ================================================================================
 
-run_once.py (85 lines) -- CRON ENTRY POINT
+run_once.py (81 lines) -- CRON ENTRY POINT
   Single-run with auto-detection by hour.
-  Functions:
-    auto_detect_choice() -> 1 for hour 4-5 (batch), 2 for hour 6-7 (CPP), None otherwise
-    main() [ASYNC] -> parses --choice arg, calls run_single_cycle(dashboard_filter)
   DASHBOARD_KEYS: {1: "sscp_job_monitoring", 2: "sscp_dashboard"}
+  auto_detect_choice() -> 1 for hour 4-5 (batch), 2 for hour 6-7 (CPP)
+  main() [ASYNC] -> parses --choice arg, dispatches to pipeline:
+    choice 1 -> run_batch_job_monitor()
+    choice 2 -> run_cpp_payment_monitor()
+    else -> auto-detect
 
-run_batch_job_monitor.py (68 lines)
+run_batch_job_monitor.py (42 lines)
   Dedicated entry point for Batch Job Status dashboard only.
-  main() [ASYNC] -> login -> capture("sscp_job_monitoring") -> report -> DingTalk -> cleanup
+  main() [ASYNC] -> run_batch_job_monitor() pipeline
 
-run_cpp_payment_monitor.py (68 lines)
+run_cpp_payment_monitor.py (42 lines)
   Dedicated entry point for CPP Payment Success dashboard only.
-  main() [ASYNC] -> login -> capture("sscp_dashboard") -> report -> DingTalk -> cleanup
-
-run_monitor_and_alert.py (81 lines)
-  Daemon-style entry point with daily scheduled loop (default 06:00 HKT).
-  Functions:
-    wait_until_scheduled() -> sleeps to next SCHEDULE_HOUR:SCHEDULE_MINUTE
-    main() [ASYNC] -> infinite loop: wait -> run_single_cycle() -> cleanup every 6 cycles
+  main() [ASYNC] -> run_cpp_payment_monitor() pipeline
 
 ================================================================================
-PROMPT FILES (prompts/)
+PROMPT FILES (prompts/) — LEGACY, NOW EMBEDDED IN llm/prompts/
 ================================================================================
 
 sscp_scheduled_job.md (64 lines)
-  Role: Senior SRE analyst
-  Panels: ScheduleSuccessCount, Failed/Timeout/NotExecuteOnTime heatmaps,
-    Failed/Timeout/NotExecute batch counters, Failed Jobs Distribution bar chart,
-    Abnormal Batch Jobs pie chart, Abnormal Batch Job table
-  Metrics: schedule_success_count, batch_failed, batch_timeout, batch_not_execute,
-    total_abnormal_jobs, top_failed_job, top_failed_job_count
-  Severity: CRITICAL if batch_failed>50 OR batch_timeout>5 OR not_execute>0
-    WARNING if batch_failed 1-50; NORMAL if all within range
-  Output: JSON with metrics + severity + abnormalities (Chinese) + notes (Chinese)
+  Original prompt — now embedded in llm/prompts/scheduled_job.py as SYSTEM_PROMPT
+  with LangChain ChatPromptTemplate and {format_instructions} injection.
 
 sscp_app_dashboard.md (93 lines)
-  Role: Senior SRE analyst
-  Panels: Traffic (tapin/tapout today/yesterday/week), Anti-Pass metrics,
-    Process Time (TD/SSCP), API Endpoint table (Interface, Request, Success, Fail,
-    Fail Rate, Process Time), APP Journey metrics
-  Severity: CRITICAL if API fail rate>5% or 0 success with >0 requests
-    WARNING if fail rate 1-5% or process time>3000ms
-  Output: JSON with key_metrics, api_endpoints[], severity, abnormalities, notes
+  Original prompt — now embedded in llm/prompts/app_dashboard.py as SYSTEM_PROMPT
+  with LangChain ChatPromptTemplate and {format_instructions} injection.
 
 detailed_dashboard_analysis_prompt.md (95 lines)
-  Generic comprehensive analysis prompt.
-  Areas: job execution stats, performance metrics, anomaly detection, trend analysis
-  Severity: NORMAL/WARNING/CRITICAL with business impact focus
+  Generic comprehensive analysis prompt (retained for reference).
 
 ================================================================================
 DATA DIRECTORIES
 ================================================================================
 
-logs/ -- AI analysis + DingTalk + token service logs
+logs/ -- AI analysis + DingTalk logs
   AI analysis: ai_analysis_YYYYMMDD_HHMMSS.txt (2 per day: 04:xx and 06:xx)
-  DingTalk: ding_send_{HH}.txt, ding_send_{MM}_{DD}_{HH}.txt
+  DingTalk: ding_send_{HH}.txt (hourly rotation, written by LogWriter)
   Token: token_service.log, continuous_token_refresh.log
 
 media/ -- Dashboard screenshots + DOM analysis
   Screenshots: {dashboard_key}_YYYYMMDD_HHMMSS.png
   DOM analysis: sscp_dashboard_analysis_YYYYMMDD_HHMMSS.txt
   Login debug: login_page_YYYYMMDD_HHMMSS.png
+
+memory/chat_history/ -- Chat memory (JSONL per dashboard)
+  SSCP_Scheduled_Job_Monitoring.jsonl
+  SSCP_Dashboard.jsonl
+  Each line: {"timestamp", "metrics": {...}, "severity", "ai_summary"}
+  Window: last 5 records used as historical context for trend analysis
 
 ================================================================================
 JSON/SESSION FILES
@@ -191,12 +367,37 @@ sscp_scheduled_job_monitoring_dashboard_info.json -- dashboard metadata
 EXTERNAL FILES
 ================================================================================
 
-/root/.hermes/scripts/kibana_batch_report.sh   Cron (04:00 daily, --choice 1)
-/root/.hermes/scripts/kibana_cpp_report.sh     Cron (06:00 daily, --choice 2)
+/home/hermes/dashscope_config.py  Shared DashScope config for all monitoring projects
+/root/.hermes/scripts/kibana_batch_job.sh    Cron (04:00 daily, --choice 1)
+/root/.hermes/scripts/kibana_cpp_payment.sh  Cron (06:00 daily, --choice 2)
 
 ================================================================================
 ENVIRONMENT VARIABLES
 ================================================================================
 
-Required: KIBANA_PASSWORD, DASHSCOPE2_API_KEY, DINGTALK_WEBHOOK_URL
-Optional: KIBANA_USERNAME (default "aliops1")
+Required: KIBANA_PASSWORD, DASHSCOPE_API_KEY, DINGTALK_WEBHOOK_URL
+Optional: KIBANA_USERNAME (default "aliops1"), DASHSCOPE_BASE_URL
+
+Config loading priority: /root/.hermes/.env -> os.getenv -> ~/.bashrc -> fallback
+
+================================================================================
+GIT BRANCH: langChain
+================================================================================
+
+Commits:
+  e0d9bc8  Baseline: pre-LangChain flat structure (10 Python modules)
+  3e006c5  refactor: LangChain + chat memory package structure (37 files)
+  d6e60b1  fix(severity): HIGH_FAILED_JOBS->CRITICAL, WARNING for 1-50 range
+  16a2a27  feat(dashscope): Load config from /root/.hermes/.env, qwen-vl-plus
+  e1a0257  feat: Centralized DashScope config for all monitoring projects
+  4a5b4a6  fix: Remove duplicate DingTalk log entries
+  05b1333  fix: Chat memory stores full merged metrics (not just batch keys)
+  e0e0e88  chore(cron): Update scripts to use LangChain entry points
+
+================================================================================
+LEGACY FILES (root directory — preserved for reference, not used by cron)
+================================================================================
+
+config.py, ai_analysis.py, prompt_manager.py, kibana_monitor.py,
+kibana_token_manager.py, dingtalk_sender.py, run_once.py,
+run_batch_job_monitor.py, run_cpp_payment_monitor.py, run_monitor_and_alert.py
