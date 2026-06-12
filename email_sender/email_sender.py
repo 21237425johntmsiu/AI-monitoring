@@ -5,19 +5,21 @@ Usage:
     python email_sender.py --daily                     Overnight severity report
 
 Daily report (--daily):
-    Scans all monitor log files from overnight window (18:00-06:15) over last 7 days.
+    Scans all monitor log files from overnight window (18:00-06:30) over last 7 days.
     Detects persistent issues (same problem keywords 3+ days) and downgrades severity:
-      CRITICAL -> WARNING, SYSTEM_ERROR -> HIGH, HIGH -> WARNING
+      CRITICAL -> WARNING, SYSTEM_ERROR -> HIGH, HIGH -> WARNING, WARNING -> NORMAL
       5+ days persistent -> ignored (NORMAL)
     Splits 3PAR logs into PROD/DR/UAT sub-entries.
+    Splits Kibana logs by dashboard key in content (sscp_job_monitoring vs sscp_dashboard).
     Sends HTML email + DingTalk message.
 
 Environment variables:
     SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM
-    EMAIL_TO, EMAIL_CC
+    EMAIL_TO
     DINGTALK_WEBHOOK_URL
 """
 
+import json
 import os
 import re
 import sys
@@ -26,7 +28,11 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from email.utils import formataddr
+
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.output_parsers import JsonOutputParser
+from langchain_core.messages import HumanMessage, SystemMessage
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -38,11 +44,7 @@ SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_FROM = os.getenv("SMTP_FROM", "AI Fora <helpdesk@sysmail.easygo-hk.com>")
 EMAIL_TO = os.getenv("EMAIL_TO", "")
-EMAIL_CC = [
-    addr.strip()
-    for addr in os.getenv("EMAIL_CC", "").split(",")
-    if addr.strip()
-] if os.getenv("EMAIL_CC") else []
+EMAIL_CC = os.getenv("EMAIL_CC", "")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -51,9 +53,9 @@ ALL_LOG_DIRS = [
     (os.path.join(BASE_DIR, "3par", "logs"),            "3PAR Storage",
      [r"Overall Severity:\s*(\w+)", r"Severity:\s*(\w+)"], "3par_ai_analysis_", None, "multi_3par"),
     (os.path.join(BASE_DIR, "Kibana", "logs"),           "Kibana (SSCP Scheduled Job Monitoring)",
-     [r"Severity:\s*(\w+)"], "ai_analysis_", [4], None),
+     [r"Severity:\s*(\w+)"], "ai_analysis_", None, "kibana_sscp_job_monitoring"),
     (os.path.join(BASE_DIR, "Kibana", "logs"),           "Kibana (CPP Payments Transaction)",
-     [r"Severity:\s*(\w+)"], "ai_analysis_", [6], None),
+     [r"Severity:\s*(\w+)"], "ai_analysis_", None, "kibana_sscp_dashboard"),
     (os.path.join(BASE_DIR, "Zabbix", "logs"),           "Zabbix (Oracle DB Host)",
      [r"Severity:\s*(\w+)"], "zabbix_analysis_", None, None),
     (os.path.join(BASE_DIR, "Zabbix", "logs"),           "Zabbix (ICMP Ping)",
@@ -66,29 +68,38 @@ ALL_LOG_DIRS = [
      [r"Severity:\s*(\w+)"], "sscp_jobs_", None, None),
 ]
 
+# All expected system names for the daily table (3PAR expanded into PROD/DR/UAT)
+ALL_SYSTEM_NAMES = [
+    "3PAR Storage (PROD)",
+    "3PAR Storage (DR)",
+    "3PAR Storage (UAT)",
+    "Kibana (SSCP Scheduled Job Monitoring)",
+    "Kibana (CPP Payments Transaction)",
+    "Zabbix (Oracle DB Host)",
+    "Zabbix (ICMP Ping)",
+    "Prometheus (K8s Metrics)",
+    "Grafana (Computer Resources)",
+    "SSCP (Schedule Jobs)",
+]
+
 # ---------------------------------------------------------------------------
 # Email sending
 # ---------------------------------------------------------------------------
 
-def send_email(subject, html_content, to_addr=None, cc_addrs=None):
+def send_email(subject, html_content, to_addr=None, cc_addr=None):
     """Send email via SMTP.
 
     Args:
         subject: Email subject
         html_content: HTML body
         to_addr: Override To address
-        cc_addrs: Override CC list. Pass [] to disable CC entirely.
-                  Pass None to use EMAIL_CC env var.
+        cc_addr: Override CC address (default: EMAIL_CC env var)
 
     Returns:
         bool: True if sent successfully
     """
     to_addr = to_addr or EMAIL_TO
-    # cc_addrs=None means use EMAIL_CC env var, cc_addrs=[] means no CC
-    if cc_addrs is None:
-        cc_addrs = list(dict.fromkeys(EMAIL_CC))
-    else:
-        cc_addrs = list(dict.fromkeys(cc_addrs)) if cc_addrs else []
+    cc_addr = cc_addr if cc_addr is not None else EMAIL_CC
 
     if not SMTP_USERNAME or not SMTP_PASSWORD:
         print("ERROR: SMTP credentials not set (SMTP_USERNAME / SMTP_PASSWORD)")
@@ -101,25 +112,24 @@ def send_email(subject, html_content, to_addr=None, cc_addrs=None):
     msg["Subject"] = subject
     msg["From"] = SMTP_FROM
     msg["To"] = to_addr
-    if cc_addrs:
-        # Format CC with display name: "MTR Project Support - HelpDesk <email>"
-        cc_formatted = []
-        for addr in cc_addrs:
-            cc_formatted.append(formataddr(("MTR Project Support - HelpDesk", addr)))
-        msg["Cc"] = ", ".join(cc_formatted)
+    if cc_addr:
+        msg["Cc"] = cc_addr
 
     msg.attach(MIMEText("See HTML version for formatted alert.", "plain", "utf-8"))
     msg.attach(MIMEText(html_content, "html", "utf-8"))
 
-    all_recipients = [to_addr] + cc_addrs
+    # Build full recipient list: To + CC
+    recipients = [to_addr]
+    if cc_addr:
+        recipients.extend([addr.strip() for addr in cc_addr.split(",") if addr.strip()])
 
     try:
         with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as server:
             server.starttls()
             server.login(SMTP_USERNAME, SMTP_PASSWORD)
-            server.send_message(msg, to_addrs=all_recipients)
-        print(f"Email sent to {to_addr}" + (f" (cc: {', '.join(cc_addrs)})" if cc_addrs else ""))
-        print(f"  SMTP response: accepted {len(all_recipients)} recipients")
+            server.send_message(msg, to_addrs=recipients)
+        print(f"Email sent to {to_addr}" + (f" (CC: {cc_addr})" if cc_addr else ""))
+        print(f"  SMTP response: accepted {len(recipients)} recipient(s)")
         return True
     except smtplib.SMTPAuthenticationError as e:
         print(f"SMTP authentication failed: {e}")
@@ -136,7 +146,7 @@ def send_email(subject, html_content, to_addr=None, cc_addrs=None):
 
 
 # ---------------------------------------------------------------------------
-# Daily summary — overnight scan 18:00–06:15, last 7 days
+# Daily summary — overnight scan 18:00–06:30, last 7 days
 # ---------------------------------------------------------------------------
 
 SEVERITY_ORDER = ["CRITICAL", "SYSTEM_ERROR", "HIGH", "WARNING", "NORMAL", "INFO"]
@@ -152,10 +162,276 @@ SEVERITY_DOWNGRADE = {
     "CRITICAL": "WARNING",
     "SYSTEM_ERROR": "HIGH",
     "HIGH": "WARNING",
+    "WARNING": "NORMAL",
 }
+
+# Normalize LLM-returned severity values to the standard set
+SEVERITY_NORMALIZE = {
+    "CRITICAL": "CRITICAL",
+    "SYSTEM_ERROR": "SYSTEM_ERROR",
+    "HIGH": "HIGH",
+    "WARNING": "WARNING",
+    "NORMAL": "NORMAL",
+    "INFO": "NORMAL",  # INFO treated as NORMAL for display consistency
+}
+
+def _normalize_severity(sev: str, fallback: str = "NORMAL") -> str:
+    """Normalize a severity string to the standard set.
+    
+    If the severity is not recognized, returns the fallback value.
+    """
+    if not sev:
+        return fallback
+    return SEVERITY_NORMALIZE.get(sev.upper(), fallback)
 
 # Severity downgrade threshold: issue must appear this many days to downgrade
 PERSISTENT_DAYS_THRESHOLD = 3
+
+# ---------------------------------------------------------------------------
+# LangChain LLM — smart ignore/downgrade decisions
+# ---------------------------------------------------------------------------
+
+DASHSCOPE_BASE_URL = os.getenv("DASHSCOPE_BASE_URL", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
+DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY", "")
+LLM_MODEL = "qwen-vl-plus"
+
+_llm = None
+
+def _get_llm():
+    """Lazy-init LangChain ChatOpenAI with DashScope qwen-vl-plus."""
+    global _llm
+    if _llm is None:
+        _llm = ChatOpenAI(
+            model=LLM_MODEL,
+            api_key=DASHSCOPE_API_KEY,
+            base_url=DASHSCOPE_BASE_URL,
+            temperature=0.1,
+            max_completion_tokens=2048,
+        )
+    return _llm
+
+
+# Prompt for classifying a single log entry's issue type
+_CLASSIFY_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", """You are an infrastructure monitoring analyst. Classify the issue found in a monitor log entry.
+
+Return JSON with these fields:
+- issue_category: one of [no_data, storage_capacity, k8s_resource, network, batch_job, auth_failure, hardware, ai_timeout, app_error, other]
+- issue_fingerprint: a short stable description of the issue (e.g. "CPG SSD_r6 near capacity", "kube-proxy CPU throttle", "no data on tap-in panel"). This should be specific enough to group the same recurring issue across days but distinct from different issues.
+- is_monitoring_noise: boolean — true if this looks like a known recurring false-positive or data-collection issue (e.g. panel shows "no results" due to low traffic at night, AI analysis timeout, chart capture failure) rather than a real infrastructure problem
+- confidence: float 0.0-1.0
+
+Return ONLY valid JSON, no markdown fences."""),
+    ("human", "System: {system_name}\nSeverity: {severity}\nSummary: {summary}")
+])
+
+def _llm_classify_issue(system_name, severity, summary):
+    """Use LangChain + qwen-vl-plus to semantically classify a log entry's issue.
+    
+    Returns dict with issue_category, issue_fingerprint, is_monitoring_noise, confidence.
+    Falls back to keyword-based detection on LLM failure.
+    """
+    if not summary:
+        return {
+            "issue_category": "other",
+            "issue_fingerprint": "no summary",
+            "is_monitoring_noise": False,
+            "confidence": 0.0,
+        }
+    
+    try:
+        llm = _get_llm()
+        chain = _CLASSIFY_PROMPT | llm | JsonOutputParser()
+        result = chain.invoke({
+            "system_name": system_name,
+            "severity": severity,
+            "summary": summary[:1000],  # truncate to avoid token waste
+        })
+        return result
+    except Exception as e:
+        print(f"[llm_classify] LLM failed for {system_name}: {e}")
+        # Fallback: keyword-based
+        keywords = _detect_keywords(summary)
+        return {
+            "issue_category": keywords[0] if keywords else "other",
+            "issue_fingerprint": ", ".join(keywords) if keywords else "unknown",
+            "is_monitoring_noise": False,
+            "confidence": 0.3,
+        }
+
+
+# Prompt for smart ignore/downgrade decision with history context
+_IGNORE_DECISION_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", """You are a senior SRE reviewing persistent monitoring alerts. Decide whether each persistent issue should be IGNORED (treated as NORMAL), DOWNGRADED (one severity level lower), or KEPT at its original severity.
+
+CRITICAL RULE — Stale issues ALWAYS get ignored:
+- If the same issue with the same numbers/metrics has appeared 5+ days with NO CHANGE and NO ESCALATION, it is a KNOWN CONDITION — IGNORE it regardless of how severe it sounds. A CPG at 99% for 7 days is not an emergency; it's a known capacity state.
+- "No change" means the severity, key metrics, and summary text are substantially the same across days.
+
+Rules:
+- IGNORE if: same issue persisted 5+ days with stable metrics (no worsening), OR the issue is monitoring/data-collection noise (panel "no results", AI timeout, chart capture failure), OR severity has been stable/declining over time
+- DOWNGRADE if: the issue is recurring 3-4 days but is a real infrastructure concern that hasn't escalated and metrics are stable
+- KEEP only if: severity is actively escalating day-over-day, the issue appeared for the FIRST TIME within the last 2 days, OR metrics are clearly worsening (e.g. capacity went from 80% to 95% to 99% over recent days)
+
+IMPORTANT: A high severity label (CRITICAL) that has been the SAME for many days is NOT an emergency — it is a known baseline condition. Always IGNORE it after 5+ days of no change.
+
+Return JSON array with one object per issue:
+[
+  {{
+    "system_name": "...",
+    "action": "ignore" | "downgrade" | "keep",
+    "effective_severity": "CRITICAL|SYSTEM_ERROR|HIGH|WARNING|NORMAL|INFO",
+    "reason": "brief explanation"
+  }}
+]
+
+Return ONLY valid JSON array, no markdown fences."""),
+    MessagesPlaceholder(variable_name="history"),
+    ("human", """Review these persistent issues and decide the action for each:
+
+{issues_json}
+
+Remember: 5+ days with stable metrics = IGNORE (treat as NORMAL), regardless of severity label.
+""")
+])
+
+
+def _llm_decide_ignore(entries, persistent, max_ignore_days=5):
+    """Use LangChain + qwen-vl-plus with chat memory to make smart ignore/downgrade decisions.
+    
+    Replaces the old day-count-based _apply_severity_downgrade.
+    Groups entries by system, builds history messages for chat memory context,
+    then asks the LLM to decide action for each persistent system.
+    
+    Falls back to _apply_severity_downgrade on LLM failure.
+    """
+    if not persistent:
+        # No persistent issues — just pass through with no downgrade
+        results = []
+        for e in entries:
+            e = dict(e)
+            e["effective_severity"] = e["severity"]
+            e["original_severity"] = e["severity"]
+            e["downgraded"] = False
+            e["ignore_reason"] = None
+            results.append(e)
+        return results
+
+    # Group entries by system for history context
+    system_groups = defaultdict(list)
+    for e in entries:
+        system_groups[e["system_name"]].append(e)
+
+    # Build issues summary for the LLM
+    issues_for_llm = []
+    for sys_name, kws in persistent.items():
+        sys_entries = system_groups.get(sys_name, [])
+        if not sys_entries:
+            continue
+        
+        # Collect unique dates and severity trend
+        dates = sorted(set(e["date"] for e in sys_entries))
+        severities = [e["severity"] for e in sorted(sys_entries, key=lambda x: x["date"])]
+        summaries = list(dict.fromkeys(  # dedup, preserve order
+            e["summary"][:200] for e in sys_entries if e["summary"]
+        ))[:3]  # max 3 unique summaries
+        
+        worst_sev = min(severities, key=lambda s: _severity_rank(s)) if severities else "UNKNOWN"
+        
+        issues_for_llm.append({
+            "system_name": sys_name,
+            "original_severity": worst_sev,
+            "days_seen": len(dates),
+            "dates": dates,
+            "keywords_matched": list(kws),
+            "severity_history": severities[-5:],  # last 5 entries' severities
+            "sample_summaries": summaries,
+        })
+
+    # Build chat memory messages with historical context
+    history_messages = []
+    for sys_name, sys_entries in system_groups.items():
+        if sys_name not in persistent:
+            continue
+        # Build a concise history string per system
+        date_summaries = []
+        for e in sorted(sys_entries, key=lambda x: x["mtime"]):
+            date_summaries.append(f"  {e['date']} {e['time']}: [{e['severity']}] {_truncate_summary(e.get('summary',''), 100)}")
+        history_text = f"History for {sys_name}:\n" + "\n".join(date_summaries[-7:])  # last 7 entries
+        history_messages.append(HumanMessage(content=history_text))
+
+    try:
+        llm = _get_llm()
+        chain = _IGNORE_DECISION_PROMPT | llm | JsonOutputParser()
+        
+        decisions_raw = chain.invoke({
+            "history": history_messages,
+            "issues_json": json.dumps(issues_for_llm, ensure_ascii=False, indent=2),
+        })
+        
+        print(f"[llm_ignore] LLM returned {len(decisions_raw)} decisions")
+        
+        # Build decision lookup (case-insensitive matching)
+        decision_map = {}
+        for d in decisions_raw:
+            sys_key = d.get("system_name", "").lower()
+            decision_map[sys_key] = d
+        
+        # Warn about unmatched decisions
+        expected_systems = {name.lower() for name in persistent.keys()}
+        for sys_key in decision_map:
+            if sys_key not in expected_systems:
+                print(f"[llm_ignore] WARNING: LLM returned decision for unknown system: {sys_key}")
+        
+        # Warn about systems with no LLM decision
+        for sys_name in persistent:
+            if sys_name.lower() not in decision_map:
+                print(f"[llm_ignore] WARNING: LLM did not return decision for: {sys_name}")
+        
+        # Apply decisions to entries
+        results = []
+        for e in entries:
+            e = dict(e)
+            sys_name = e["system_name"]
+            orig_sev = e["severity"]
+            decision = decision_map.get(sys_name.lower())
+            
+            if decision:
+                action = decision.get("action", "keep")
+                eff_sev = decision.get("effective_severity", orig_sev)
+                reason = decision.get("reason", "")
+                
+                # Normalize the LLM-returned severity to valid values
+                eff_sev = _normalize_severity(eff_sev, fallback=orig_sev)
+                
+                # Enforce action semantics — don't blindly trust LLM's effective_severity
+                if action == "ignore":
+                    eff_sev = "NORMAL"
+                elif action == "downgrade":
+                    # Force one level down from original, regardless of LLM's value
+                    eff_sev = SEVERITY_DOWNGRADE.get(orig_sev, orig_sev)
+                # else: "keep" — use LLM's value (already normalized)
+                
+                e["effective_severity"] = eff_sev
+                e["original_severity"] = orig_sev
+                e["downgraded"] = (eff_sev != orig_sev)
+                e["ignore_reason"] = reason if action in ("ignore", "downgrade") else None
+                e["llm_action"] = action
+            else:
+                # No LLM decision for this system — keep original
+                e["effective_severity"] = orig_sev
+                e["original_severity"] = orig_sev
+                e["downgraded"] = False
+                e["ignore_reason"] = None
+                e["llm_action"] = "keep"
+            
+            results.append(e)
+        
+        return results
+        
+    except Exception as e:
+        print(f"[llm_ignore] LLM failed, falling back to rule-based: {e}")
+        return _apply_severity_downgrade(entries, persistent, max_ignore_days)
 
 
 def _severity_rank(sev):
@@ -268,9 +544,11 @@ def _split_3par_entries(content, sev_patterns, mtime_dt, filepath, filename):
                 summary = text[:300]
 
         keywords = _detect_keywords(section_content)
+        sys_label = env_names.get(env, f"3PAR Storage ({env})")
+        llm_class = _llm_classify_issue(sys_label, severity, summary)
 
         entries.append({
-            "system_name": env_names.get(env, f"3PAR Storage ({env})"),
+            "system_name": sys_label,
             "filepath": filepath,
             "filename": filename,
             "date": mtime_dt.strftime("%Y-%m-%d"),
@@ -279,6 +557,9 @@ def _split_3par_entries(content, sev_patterns, mtime_dt, filepath, filename):
             "severity": severity,
             "summary": summary,
             "keywords": keywords,
+            "llm_category": llm_class.get("issue_category", "other"),
+            "llm_fingerprint": llm_class.get("issue_fingerprint", ""),
+            "llm_is_noise": llm_class.get("is_monitoring_noise", False),
         })
 
     # If no sections found, fall back to single entry
@@ -286,6 +567,7 @@ def _split_3par_entries(content, sev_patterns, mtime_dt, filepath, filename):
         severity = _extract_severity(content, sev_patterns)
         summary = _extract_summary(content)
         keywords = _detect_keywords(content)
+        llm_class = _llm_classify_issue("3PAR (Storage)", severity, summary)
         entries.append({
             "system_name": "3PAR (Storage)",
             "filepath": filepath,
@@ -296,6 +578,9 @@ def _split_3par_entries(content, sev_patterns, mtime_dt, filepath, filename):
             "severity": severity,
             "summary": summary,
             "keywords": keywords,
+            "llm_category": llm_class.get("issue_category", "other"),
+            "llm_fingerprint": llm_class.get("issue_fingerprint", ""),
+            "llm_is_noise": llm_class.get("is_monitoring_noise", False),
         })
 
     return entries
@@ -334,10 +619,10 @@ def _detect_keywords(content):
     return found
 
 
-def _scan_overnight_logs(days=7, hour_start=18, hour_end=6, minute_end=15):
+def _scan_overnight_logs(days=7, hour_start=18, hour_end=6, minute_end=30):
     """Scan AI analysis logs modified between hour_start–hour_end:minute_end over last N days.
 
-    Window example: 18:00 to 06:15 (wrapping midnight).
+    Window example: 18:00 to 06:30 (wrapping midnight).
     Returns ALL matching files (no dedup by system+date).
 
     Returns:
@@ -373,7 +658,7 @@ def _scan_overnight_logs(days=7, hour_start=18, hour_end=6, minute_end=15):
             minute = mtime_dt.minute
             # Window: hour_start (inclusive) to hour_end:minute_end (wrapping midnight)
             if hour_start > hour_end:
-                # e.g. 18 → 06:15 → include hour>=18 OR (hour < 6) OR (hour==6 and minute<=15)
+                # e.g. 18 → 06:30 → include hour>=18 OR (hour < 6) OR (hour==6 and minute<=30)
                 if not (hour >= hour_start or hour < hour_end or (hour == hour_end and minute <= minute_end)):
                     continue
             else:
@@ -398,11 +683,17 @@ def _scan_overnight_logs(days=7, hour_start=18, hour_end=6, minute_end=15):
             # Split into PROD/DR/UAT sub-entries
             sub_entries = _split_3par_entries(content, sev_patterns, mtime_dt, filepath, filename)
             entries.extend(sub_entries)
-        else:
+        elif split_mode in ("kibana_sscp_job_monitoring", "kibana_sscp_dashboard"):
+            # Content-based filter: only process if dashboard key matches
+            expected_key = "sscp_job_monitoring" if split_mode == "kibana_sscp_job_monitoring" else "sscp_dashboard"
+            if expected_key not in content:
+                continue
+            # Fall through to normal processing
             severity = _extract_severity(content, sev_patterns)
             file_time = _extract_time(content)
             summary = _extract_summary(content)
             keywords = _detect_keywords(content)
+            llm_class = _llm_classify_issue(sys_name, severity, summary)
             date_key = mtime_dt.strftime("%Y-%m-%d")
 
             entries.append({
@@ -415,19 +706,71 @@ def _scan_overnight_logs(days=7, hour_start=18, hour_end=6, minute_end=15):
                 "severity": severity,
                 "summary": summary,
                 "keywords": keywords,
+                "llm_category": llm_class.get("issue_category", "other"),
+                "llm_fingerprint": llm_class.get("issue_fingerprint", ""),
+                "llm_is_noise": llm_class.get("is_monitoring_noise", False),
+            })
+        else:
+            severity = _extract_severity(content, sev_patterns)
+            file_time = _extract_time(content)
+            summary = _extract_summary(content)
+            keywords = _detect_keywords(content)
+            # LLM-based semantic classification
+            llm_class = _llm_classify_issue(sys_name, severity, summary)
+            date_key = mtime_dt.strftime("%Y-%m-%d")
+
+            entries.append({
+                "system_name": sys_name,
+                "filepath": filepath,
+                "filename": filename,
+                "date": date_key,
+                "time": file_time or mtime_dt.strftime("%H:%M"),
+                "mtime": mtime_dt,
+                "severity": severity,
+                "summary": summary,
+                "keywords": keywords,
+                "llm_category": llm_class.get("issue_category", "other"),
+                "llm_fingerprint": llm_class.get("issue_fingerprint", ""),
+                "llm_is_noise": llm_class.get("is_monitoring_noise", False),
             })
 
-    # Detect persistent issues (same keywords appearing 3+ days per system)
+    # Detect persistent issues using both keywords AND LLM fingerprints
     system_keyword_days = defaultdict(lambda: defaultdict(set))
+    system_fingerprint_days = defaultdict(lambda: defaultdict(set))
+    system_noise_days = defaultdict(set)
     for e in entries:
-        for kw in e["keywords"]:
-            system_keyword_days[e["system_name"]][kw].add(e["date"])
+        sys_name = e["system_name"]
+        sev = e.get("severity", "UNKNOWN").upper()
+        # Only count keywords/fingerprints as persistent when severity is not NORMAL
+        # A NORMAL report mentioning "etcd" in summary text is not a real issue
+        is_issue = sev not in ("NORMAL", "INFO")
+        for kw in e.get("keywords", []):
+            if is_issue:
+                system_keyword_days[sys_name][kw].add(e["date"])
+        # LLM fingerprint grouping — same semantic issue across days
+        fp = e.get("llm_fingerprint", "")
+        if fp and fp != "unknown" and fp != "no summary":
+            if is_issue:
+                system_fingerprint_days[sys_name][fp].add(e["date"])
+        # Track noise flagging (always count — noise is useful even on NORMAL days)
+        if e.get("llm_is_noise", False):
+            system_noise_days[sys_name].add(e["date"])
 
     persistent = {}
+    # Keyword-based persistence (original logic)
     for sys_name, kw_dates in system_keyword_days.items():
         persistent_kw = {kw for kw, dates in kw_dates.items() if len(dates) >= PERSISTENT_DAYS_THRESHOLD}
         if persistent_kw:
-            persistent[sys_name] = persistent_kw
+            persistent.setdefault(sys_name, set()).update(persistent_kw)
+    # LLM fingerprint-based persistence (semantic grouping)
+    for sys_name, fp_dates in system_fingerprint_days.items():
+        persistent_fp = {fp for fp, dates in fp_dates.items() if len(dates) >= PERSISTENT_DAYS_THRESHOLD}
+        if persistent_fp:
+            persistent.setdefault(sys_name, set()).update(persistent_fp)
+    # Systems flagged as noise by LLM on 3+ days — also mark persistent
+    for sys_name, dates in system_noise_days.items():
+        if len(dates) >= PERSISTENT_DAYS_THRESHOLD:
+            persistent.setdefault(sys_name, set()).add("llm_monitoring_noise")
 
     # Sort entries by date then time
     entries.sort(key=lambda e: (e["date"], e["time"]))
@@ -438,7 +781,7 @@ def _apply_severity_downgrade(entries, persistent, max_ignore_days=5):
     """Apply severity downgrade to entries from systems with persistent issues.
     
     - 5+ days: ignored, set to NORMAL
-    - 3-4 days: downgraded one level (CRITICAL→WARNING, SYSTEM_ERROR→HIGH, HIGH→WARNING)
+    - 3-4 days: downgraded one level (CRITICAL→WARNING, SYSTEM_ERROR→HIGH, HIGH→WARNING, WARNING→NORMAL)
     """
     # Count unique dates per system
     sys_dates = {}
@@ -486,7 +829,7 @@ def _truncate_summary(text, max_chars=150):
     return first_line
 
 
-def _build_daily_html(entries, persistent, hours_window="18:00–06:15", scan_days=7):
+def _build_daily_html(entries, persistent, hours_window="18:00–06:30", scan_days=7):
     now = datetime.now()
 
     # Keep original persistent dates for the callout
@@ -497,11 +840,12 @@ def _build_daily_html(entries, persistent, hours_window="18:00–06:15", scan_da
             persistent_dates[sys_name] = sys_dates
 
     # Table: show only the most recent overnight window (yesterday 18:00 to end of window)
+    all_entries = entries  # keep full list for healthy section
     table_start = (now - timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0)
     entries = [e for e in entries if e["mtime"] >= table_start]
 
     # Get unique dates
-    dates = sorted(set(e["date"] for e in entries))
+    dates = sorted(set(e["date"] for e in entries), reverse=True)
 
     # Severity counts across all entries
     sev_counts = {}
@@ -519,41 +863,44 @@ def _build_daily_html(entries, persistent, hours_window="18:00–06:15", scan_da
     lines.append(f'<p>Scan window: {hours_window}</p>')
     lines.append(f'<p>Total reports in table: {len(entries)}</p>')
 
-    # Persistent issues callout — separate ignored (5+ days) from downgraded (3-4 days)
+    # Persistent issues callout — use LLM decisions (action field) instead of day counting
     if persistent:
         ignored_html = []
         downgraded_html = []
         for sys_name, kws in sorted(persistent.items()):
-            sys_entries = [e for e in entries if e["system_name"] == sys_name]
+            sys_entries = [e for e in all_entries if e["system_name"] == sys_name]
             if not sys_entries:
                 continue
             orig_sev = sys_entries[0]["original_severity"]
             eff_sev = sys_entries[0]["effective_severity"]
+            llm_action = sys_entries[0].get("llm_action", "")
+            ignore_reason = sys_entries[0].get("ignore_reason", "")
             dates_display = persistent_dates.get(sys_name, sorted(set(e["date"] for e in entries if e["system_name"] == sys_name)))
             day_count = len(dates_display)
+            reason_str = f" — {ignore_reason}" if ignore_reason else ""
             
-            if day_count >= 5:
+            if llm_action == "ignore" or (not llm_action and day_count >= 5):
                 ignored_html.append(
                     f'<p style="margin:5px 0 0 20px;color:#28a745;">'
-                    f'<b>{sys_name}</b>: {orig_sev} \u2192 NORMAL (ignored, {day_count} days: {", ".join(dates_display)})</p>'
+                    f'<b>{sys_name}</b>: {orig_sev} \u2192 NORMAL (ignored, {day_count} days){reason_str}</p>'
                 )
-            elif orig_sev != eff_sev and orig_sev != "NORMAL":
+            elif (llm_action == "downgrade" and orig_sev not in ("NORMAL", "INFO")) or (not llm_action and orig_sev != eff_sev and orig_sev != "NORMAL"):
                 downgraded_html.append(
                     f'<p style="margin:5px 0 0 20px;color:#856404;">'
-                    f'<b>{sys_name}</b>: {orig_sev} \u2192 {eff_sev} ({", ".join(dates_display)})</p>'
+                    f'<b>{sys_name}</b>: {orig_sev} \u2192 {eff_sev} ({day_count} days){reason_str}</p>'
                 )
 
         parts = []
         if ignored_html:
             parts.append('<div style="background:#d4edda;border:1px solid #28a745;padding:10px;margin:10px 0;">')
             parts.append(f'<p style="margin:0;font-weight:bold;color:#155724;">'
-                         f'\u2705 {len(ignored_html)} systems ignored (5+ days — treated as NORMAL):</p>')
+                         f'\u2705 {len(ignored_html)} systems ignored (AI-decided — treated as NORMAL):</p>')
             parts.extend(ignored_html)
             parts.append('</div>')
         if downgraded_html:
             parts.append('<div style="background:#fff3cd;border:1px solid #ffc107;padding:10px;margin:10px 0;">')
             parts.append(f'<p style="margin:0;font-weight:bold;color:#856404;">'
-                         f'\u26a0\ufe0f {len(downgraded_html)} systems downgraded (3-4 days):</p>')
+                         f'\u26a0\ufe0f {len(downgraded_html)} systems downgraded (AI-decided):</p>')
             parts.extend(downgraded_html)
             parts.append('</div>')
         lines.extend(parts)
@@ -602,18 +949,30 @@ def _build_daily_html(entries, persistent, hours_window="18:00–06:15", scan_da
             lines.append(f'<td style="max-width:400px;">{summary_html}</td>')
             lines.append("</tr>")
 
+        # Add "No reports" rows for systems missing from this date
+        seen_systems = {e["system_name"] for e in day_entries}
+        for sys_name in ALL_SYSTEM_NAMES:
+            if sys_name not in seen_systems:
+                lines.append("<tr>")
+                lines.append(f'<td>{sys_name}</td>')
+                lines.append('<td>—</td>')
+                lines.append('<td style="color:#888;">No reports</td>')
+                lines.append('<td>—</td>')
+                lines.append('<td style="color:#888;">No reports</td>')
+                lines.append("</tr>")
+
         lines.append("</table>")
 
     # Healthy systems summary
     # Group 3PAR sub-entries (PROD/DR/UAT) into a single combined entry
     three_par_keys = ("3PAR Storage (PROD)", "3PAR Storage (DR)", "3PAR Storage (UAT)")
-    three_par_entries = [e for e in entries if e["system_name"] in three_par_keys]
+    three_par_entries = [e for e in all_entries if e["system_name"] in three_par_keys]
     healthy = []
     for _, sys_name, _, _, _, _ in ALL_LOG_DIRS:
         # Skip the 3PAR base entry — handled as a combined group below
         if sys_name == "3PAR Storage":
             continue
-        sys_entries = [e for e in entries if e["system_name"] == sys_name]
+        sys_entries = [e for e in all_entries if e["system_name"] == sys_name]
         if sys_entries:
             worst = min(sys_entries, key=lambda e: _severity_rank(e["effective_severity"]))["effective_severity"]
             if worst == "NORMAL":
@@ -684,7 +1043,7 @@ def _send_dingtalk(content, at_all=False):
 
 
 
-def _build_dingtalk_message(entries, persistent, hours_window="18:00–06:15", scan_days=7):
+def _build_dingtalk_message(entries, persistent, hours_window="18:00–06:30", scan_days=7):
     """Build a concise plain-text summary for DingTalk group — only persistent issues."""
     now = datetime.now()
 
@@ -705,7 +1064,7 @@ def _build_dingtalk_message(entries, persistent, hours_window="18:00–06:15", s
     lines.append(f"Scan window: {hours_window} | Days: {scan_days}")
     lines.append("")
 
-    # Separate persistent issues by status
+    # Separate persistent issues by LLM decision
     ignored_systems = []
     downgraded_systems = []
     for sys_name, kws in sorted(persistent.items()):
@@ -715,56 +1074,72 @@ def _build_dingtalk_message(entries, persistent, hours_window="18:00–06:15", s
         day_count = len(persistent_dates.get(sys_name, []))
         orig_sev = sys_entries[0]["original_severity"]
         eff_sev = sys_entries[0]["effective_severity"]
+        llm_action = sys_entries[0].get("llm_action", "")
+        ignore_reason = sys_entries[0].get("ignore_reason", "")
         
-        if day_count >= 5:
-            # 5+ days: ignored, treated as NORMAL
-            ignored_systems.append((sys_name, sys_entries, orig_sev, eff_sev, day_count))
-        elif orig_sev != eff_sev and orig_sev != "NORMAL":
-            # 3-4 days with actual downgrade: only show if there was a real issue
-            downgraded_systems.append((sys_name, sys_entries, orig_sev, eff_sev, day_count))
+        if llm_action == "ignore" or (not llm_action and day_count >= 5):
+            ignored_systems.append((sys_name, orig_sev, eff_sev, day_count, ignore_reason))
+        elif (llm_action == "downgrade" and orig_sev not in ("NORMAL", "INFO")) or (not llm_action and orig_sev != eff_sev and orig_sev != "NORMAL"):
+            downgraded_systems.append((sys_name, orig_sev, eff_sev, day_count, ignore_reason))
 
     if ignored_systems:
-        lines.append("\u2705 Ignored Issues (5+ days — treated as NORMAL):")
-        for sys_name, sys_entries, orig_sev, eff_sev, day_count in ignored_systems:
-            dates_display = persistent_dates.get(sys_name, [])
-            lines.append(f"  \u2022 {sys_name}: {orig_sev} \u2192 NORMAL (ignored, {day_count} days)")
-            lines.append(f"    Dates: {', '.join(dates_display)}")
+        lines.append("\u2705 Ignored Issues (AI-decided — treated as NORMAL):")
+        for sys_name, orig_sev, eff_sev, day_count, reason in ignored_systems:
+            lines.append(f"  \u2022 {sys_name}: {orig_sev} \u2192 NORMAL ({day_count} days)")
+            if reason:
+                lines.append(f"    Reason: {reason}")
         lines.append("")
 
     if downgraded_systems:
-        lines.append("\U0001f4c9 Persistent Issues (3-4 days) — severity downgraded:")
-        for sys_name, sys_entries, orig_sev, eff_sev, day_count in downgraded_systems:
-            dates_display = persistent_dates.get(sys_name, [])
-            lines.append(f"  \u2022 {sys_name}: {orig_sev} \u2192 {eff_sev} (downgraded)")
-            lines.append(f"    Dates: {', '.join(dates_display)}")
+        lines.append("\U0001f4c9 Downgraded Issues (AI-decided):")
+        for sys_name, orig_sev, eff_sev, day_count, reason in downgraded_systems:
+            lines.append(f"  \u2022 {sys_name}: {orig_sev} \u2192 {eff_sev} ({day_count} days)")
+            if reason:
+                lines.append(f"    Reason: {reason}")
         lines.append("")
 
     lines.append("\u2014 Automated Monitor")
 
     return "\n".join(lines)
 
-def run_daily_summary(scan_days=7, hour_start=18, hour_end=6, minute_end=15, dingtalk=True):
+def run_daily_summary(scan_days=7, hour_start=18, hour_end=6, minute_end=30, dingtalk=True):
     """Scan overnight logs, detect persistent issues, downgrade severity, send reports.
 
     Args:
         scan_days: How many days back to scan.
         hour_start: Start of overnight window (default 18).
         hour_end: End of overnight window (default 6).
-        minute_end: End minute (default 15, so window ends at 06:15).
+        minute_end: End minute (default 30, so window ends at 06:30).
         dingtalk: Also send a concise summary to DingTalk group.
 
     Returns:
         bool: True if reports were sent.
     """
     now = datetime.now()
+
+    # Dedup: prevent sending multiple emails on the same calendar day
+    lock_dir = os.path.join(BASE_DIR, "logs")
+    os.makedirs(lock_dir, exist_ok=True)
+    lock_file = os.path.join(lock_dir, "daily_email_sent.lock")
+    today_key = now.strftime("%Y-%m-%d")
+    if os.path.exists(lock_file):
+        try:
+            with open(lock_file, "r") as f:
+                last_sent = f.read().strip()
+            if last_sent == today_key:
+                print(f"Already sent daily report today ({today_key}), skipping duplicate")
+                return False
+        except Exception:
+            pass
+
     entries, persistent = _scan_overnight_logs(days=scan_days, hour_start=hour_start, hour_end=hour_end, minute_end=minute_end)
 
     if not entries:
         print(f"No analysis reports found in overnight window ({hour_start:02d}:00-{hour_end:02d}:{minute_end:02d}) over last {scan_days} days")
         return False
 
-    # Apply severity downgrade for persistent issues
-    entries = _apply_severity_downgrade(entries, persistent)
+    # Apply smart ignore/downgrade via LangChain (falls back to rule-based on failure)
+    entries = _llm_decide_ignore(entries, persistent)
 
     print(f"Found {len(entries)} reports across {len(set(e['date'] for e in entries))} days")
     print(f"Persistent issues: {len(persistent)} systems")
@@ -777,10 +1152,7 @@ def run_daily_summary(scan_days=7, hour_start=18, hour_end=6, minute_end=15, din
     subject = f"[{now.strftime('%Y-%m-%d %A')}] Overnight Severity Report ({scan_days} days)"
     html = _build_daily_html(entries, persistent, hours_window=hours_window, scan_days=scan_days)
     print(f"Sending email: {subject}")
-    # Read CC list from env var (comma-separated), empty means use EMAIL_CC
-    daily_cc = os.getenv("DAILY_EMAIL_CC", "")
-    cc_addrs = [a.strip() for a in daily_cc.split(",") if a.strip()] if daily_cc else None
-    email_ok = send_email(subject, html, cc_addrs=cc_addrs)
+    email_ok = send_email(subject, html)
 
     # Send DingTalk (concise text report)
     dt_ok = False
@@ -789,6 +1161,14 @@ def run_daily_summary(scan_days=7, hour_start=18, hour_end=6, minute_end=15, din
         print(f"Sending DingTalk message ({len(dt_msg)} chars):")
         print(dt_msg[:300])
         dt_ok = _send_dingtalk(dt_msg)
+
+    # Write lock file on successful email send
+    if email_ok:
+        try:
+            with open(lock_file, "w") as f:
+                f.write(today_key)
+        except Exception:
+            pass
 
     return email_ok and dt_ok
 
