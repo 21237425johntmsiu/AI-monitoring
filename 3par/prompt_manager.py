@@ -101,6 +101,28 @@ class PromptManager:
             if alerts.get("abnormalities"):
                 lines.append(f"    Issues: {'; '.join(alerts['abnormalities'])}")
 
+        alerts_7d = prod.get("alerts_7d", {})
+        if alerts_7d and "error" not in alerts_7d:
+            lines.append("  [7-Day Alerts]")
+            lines.append(f"    Severity: {alerts_7d.get('severity', 'N/A')}")
+            if alerts_7d.get("notes"):
+                lines.append(f"    Summary: {alerts_7d['notes']}")
+            if alerts_7d.get("total_alerts"):
+                lines.append(f"    Total Critical/Warning/Unknown (7-day): {alerts_7d['total_alerts']}")
+            if alerts_7d.get("abnormalities"):
+                lines.append(f"    Issues: {'; '.join(alerts_7d['abnormalities'])}")
+
+        hw_nodes = prod.get("hw_nodes", {})
+        if hw_nodes and "error" not in hw_nodes:
+            lines.append("  [HW Controller Nodes]")
+            lines.append(f"    Severity: {hw_nodes.get('severity', 'N/A')}")
+            if hw_nodes.get("notes"):
+                lines.append(f"    Summary: {hw_nodes['notes']}")
+            if hw_nodes.get("total_nodes"):
+                lines.append(f"    Nodes: {hw_nodes.get('total_nodes')} total, {hw_nodes.get('online_nodes', 0)} online")
+            if hw_nodes.get("abnormalities"):
+                lines.append(f"    Issues: {'; '.join(hw_nodes['abnormalities'])}")
+
         return "\n".join(lines) if lines else "  (No PROD analysis available)"
 
     def clear_history(self):

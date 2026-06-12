@@ -42,14 +42,36 @@ async def login_and_capture_tokens():
     """Login to Kibana and save auth tokens to TOKEN_FILE.
 
     Returns (success: bool, final_url: str).
+    Retries up to 3 times on EPIPE / Target closed errors.
     """
     logger.info("Logging into Kibana...")
+
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            return await _login_attempt()
+        except Exception as e:
+            error_msg = str(e)
+            if ("EPIPE" in error_msg or "Target closed" in error_msg) and attempt < max_retries - 1:
+                logger.warning("[EPIPE recovery] Login attempt %d failed: %s — retrying in 3s",
+                               attempt + 1, error_msg)
+                await asyncio.sleep(3)
+            else:
+                logger.error("Login error (attempt %d/%d): %s", attempt + 1, max_retries, e, exc_info=True)
+                return False, error_msg
+
+    return False, "Max retries exceeded"
+
+
+async def _login_attempt():
+    """Single login attempt. Raises on EPIPE / browser crash."""
 
     async with managed_browser() as (browser, context):
         page = await context.new_page()
 
         try:
-            await page.goto(KIBANA_LOGIN, wait_until="networkidle", timeout=NAVIGATION_TIMEOUT)
+            await page.goto(KIBANA_LOGIN, wait_until="domcontentloaded", timeout=NAVIGATION_TIMEOUT)
+            await page.wait_for_load_state("networkidle", timeout=60000)
             await asyncio.sleep(SPA_RENDER_WAIT)
 
             # Fill credentials
@@ -129,5 +151,8 @@ async def login_and_capture_tokens():
             return logged_in, final_url
 
         except Exception as e:
+            error_msg = str(e)
+            if "EPIPE" in error_msg or "Target closed" in error_msg:
+                raise  # Let outer retry loop handle EPIPE
             logger.error("Login error: %s", e, exc_info=True)
-            return False, str(e)
+            return False, error_msg

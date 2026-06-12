@@ -111,7 +111,7 @@ async def capture_charts():
         return "SYSTEM_ERROR", []
 
     results = []
-    async with asyncio.timeout(NAVIGATION_TIMEOUT / 1000 + 120):
+    async with asyncio.timeout(NAVIGATION_TIMEOUT / 1000 + 800):
         from playwright.async_api import async_playwright
 
         async with async_playwright() as p:
@@ -195,14 +195,14 @@ async def capture_charts():
                             })
                             continue
 
-                        # Run AI analysis on the screenshot (with 30s timeout)
+                        # Run AI analysis on the screenshot (with 180s timeout)
                         try:
                             from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout
                             with ThreadPoolExecutor(max_workers=1) as pool:
                                 future = pool.submit(analyze_screenshot, ss_path)
-                                ai_result = future.result(timeout=30)
+                                ai_result = future.result(timeout=180)
                         except FutTimeout:
-                            ai_result = {"error": "AI analysis timed out after 30s", "raw": ""}
+                            ai_result = {"error": "AI analysis timed out after 180s", "raw": ""}
                         except Exception as e:
                             ai_result = {"error": f"AI analysis exception: {e}", "raw": ""}
 

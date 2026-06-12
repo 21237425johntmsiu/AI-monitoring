@@ -1,175 +1,152 @@
-# Grafana K8s Computer Resources Monitoring — Procedure Document
+================================================================================
+GRAFANA K8S MONITORING SUITE - DETAILED DIRECTORY STRUCTURE
+/home/hermes/Grafana/
+================================================================================
 
-## Overview
+OVERVIEW:
+  Automated monitoring of Kubernetes compute resources via Grafana dashboard panels.
+  Captures 6 panel screenshots (CPU, Memory, RX/TX Bandwidth, Packet Drops) from the
+  K8s Compute Resources / Namespace (Pods) dashboard using Playwright, analyzes each
+  with DashScope qwen3.5-flash multimodal AI, and sends DingTalk alerts. Cron at 04:30 daily.
 
-Monitors the MTR SSCP production Kubernetes cluster's compute resources via Grafana v6.4.2 dashboard:
+FLOW:
+  GrafanaAuthManager.ensure_fresh_auth() -> Playwright opens dashboard
+  -> scroll + capture 6 panels -> AI analysis per panel -> DingTalk + save logs
 
-| Dashboard | Namespace | Time Range |
-|-----------|-----------|------------|
-| Kubernetes / Compute Resources / Namespace (Pods) | sscp-prod | Last 24 hours |
+================================================================================
+PYTHON SOURCE FILES
+================================================================================
 
-Captures 6 individual panel screenshots (CPU, Memory, Network, Packet Drops), runs AI analysis on each (DashScope qwen3.5-flash multimodal), and sends severity reports to DingTalk.
+config.py (67 lines)
+  Centralized configuration for Grafana monitoring automation.
+  GRAFANA_HOST = "https://grafana001.sscp.mtr.com.hk"
+  GRAFANA_LOGIN = "{GRAFANA_HOST}/login"
+  DASHBOARD_URL = Kubernetes Compute Resources / Namespace (Pods)
+    (dashboard ID: 85a562078cdf77779eaa1add43ccec1e, orgId=1, from=now-24h)
+  CAPTURES = list of 4 chart definitions:
+    1. CPU Usage (scroll=0)
+    2. Memory Usage (scroll=300)
+    3. Bandwidth (scroll=1500)
+    4. Packet Drops (scroll=2500)
+  COOKIE_FILE = grafana_auth_cookies.json
+  USERNAME: from env GRAFANA_USERNAME, default "aliops4"
+  PASSWORD: from env GRAFANA_PASSWORD (required, RuntimeError if missing)
+  AUTH_EXPIRY_SECONDS: 24 hours
+  BROWSER_CONFIG: headless Chromium 1920x1080
+  SPA_RENDER_WAIT: 15s, AUTH_WAIT: 10s, NAVIGATION_TIMEOUT: 120s
 
-Project path: /home/hermes/Grafana/
-Cron schedule: 04:30 daily (no_agent=true, deliver=local, timeout=300s)
-Cron wrapper script: /root/.hermes/scripts/grafana_monitor.sh
-Dashboard URL: https://grafana001.sscp.mtr.com.hk/d/85a562078cdf77779eaa1add43ccec1e/kubernetes-compute-resources-namespace-pods?orgId=1&from=now-24h&to=now
+run_once.py (331 lines) -- MAIN ENTRY POINT (cron)
+  Captures 6 K8s dashboard panels, runs AI analysis, sends DingTalk alert.
+  Module-level CAPTURES override (more detail than config.py):
+    1. "CPU Usage" -- scroll=0, panels=["CPU Usage"], wait=2s
+    2. "Memory Usage" -- scroll=300, panels=["Memory Usage (w/o cache)"], wait=2s
+    3. "Receive + Transmit Bandwidth" -- scroll=1500, 2 panels, wait=8s
+    4. "Received + Transmitted Packet Drops" -- scroll=2600, 2 panels, wait=10s
+  Functions:
+    _scroll_view(page, scroll_top) [ASYNC] -> sets .view container scrollTop
+    _find_panel_wrappers(page, title_substrings) [ASYNC]
+      -> queries .panel-wrapper elements, matches .panel-title-text inner text
+      -> returns list of (title, element_handle) tuples
+    capture_charts() [ASYNC] -> main capture pipeline:
+      gets auth cookies -> launches Chromium -> navigates to login (fallback creds)
+      -> navigates to dashboard -> for each capture: scroll, wait, find panels,
+         element-level screenshot, AI analysis (180s timeout)
+      Returns: (severity, results_list)
+    send_dingtalk(severity)
+      Message: "[04:30] Check the Computer Resources via Grafana —— Severity: {sev}"
+    save_analysis(severity, results) -> logs/grafana_analysis_YYYYMMDD_HHMMSS.txt
+      Structured: panel capture results, AI analysis details, summary statistics
+    main() [ASYNC] -> capture -> print -> DingTalk -> save. On error: SYSTEM_ERROR alert
 
-## File Inventory
+ai_analysis.py (79 lines)
+  DashScope multimodal AI analysis of Grafana screenshots.
+  Functions:
+    _encode_image(screenshot_path) -> base64 image data
+    analyze_screenshot(screenshot_path) -> dict:
+      On success: {"analysis": str, "source": "ai"}
+      On failure: {"error": str, "source": "", "raw": ""}
+      Loads prompt from prompt_manager, encodes image, sends to qwen3.5-flash
+      Timeout: 170 seconds
+  Client: OpenAI-compatible, base_url=dashscope-intl.aliyuncs.com
+  API Key: DASHSCOPE2_API_KEY or DASHSCOPE_API_KEY env var
 
-### Core Modules (required)
+prompt_manager.py (14 lines)
+  Loads AI prompt template from markdown file.
+  Functions:
+    get_grafana_analysis_prompt() -> loads prompts/grafana_analysis.md content
+  PROMPTS_DIR = Path(__file__).parent / "prompts"
 
-| File | Purpose |
-|------|---------|
-| config.py | URLs, credentials, panel capture definitions, browser settings |
-| grafana_auth_manager.py | Cookie-based session management with 24hr expiry + auto-refresh |
-| run_once.py | Single execution: login, scroll + capture 6 panels, AI analysis, DingTalk |
-| ai_analysis.py | DashScope multimodal screenshot analysis (qwen3.5-flash) |
-| prompt_manager.py | Loads AI prompt from prompts/grafana_analysis.md |
-| dingtalk_sender.py | DingTalk webhook sender + log file writer |
+grafana_auth_manager.py (117 lines)
+  Cookie-based Grafana session management with auto-refresh.
+  Class GrafanaAuthManager:
+    __init__(cookie_file=None) -> defaults to COOKIE_FILE from config
+    _load_cookies() -> reads JSON, checks 24h expiry, returns cookies or None
+    _save_cookies(cookies) -> writes {saved_at, cookies} JSON
+    refresh_auth() [ASYNC] -> Playwright login:
+      navigate to /login -> fill input[name="user"] + input[name="password"]
+      -> click submit -> wait AUTH_WAIT -> verify URL no longer "login" -> save cookies
+    ensure_fresh_auth() [ASYNC] -> load or refresh
+  Module function: refresh_grafana_session() -> convenience for standalone refresh
 
-### Data Files
+dingtalk_sender.py (52 lines)
+  DingTalk webhook sender with local log persistence.
+  Functions:
+    _write_log(content) -> /log/ding_send_{MM}_{DD}_{HH}.txt
+    send_via_webhook(content, at_all, at_mobiles) -> POST text msgtype
+    send_via_webhook_markdown(title, text, at_all, at_mobiles) -> POST markdown
+  LOG_DIR = "/log", WEBHOOK_URL from DINGTALK_WEBHOOK_URL env var
 
-| File | Purpose |
-|------|---------|
-| grafana_auth_cookies.json | Saved session cookies (24hr expiry) |
-| prompts/grafana_analysis.md | AI prompt for panel screenshot analysis |
+================================================================================
+PROMPT FILES (prompts/)
+================================================================================
 
-### Generated Output
+grafana_analysis.md (69 lines)
+  Role: "Kubernetes infrastructure monitoring expert"
+  Context: MTR SSCP production K8s cluster, namespace sscp-prod, last 24 hours
+  Analysis requirements (6 sections):
+    1. Panel Identification -- visible panels and titles
+    2. Trend Analysis -- 24h patterns, spikes, drops, peak values, averages
+    3. Pod-level Observations -- top consumers, unusual patterns
+    4. Anomaly Detection -- sudden spikes, sustained high, drops to zero
+    5. Capacity Assessment -- CPU limits, memory pressure, network patterns
+    6. Health Summary -- overall status, concerns, recommendations
+  Response format: Structured text (NOT JSON):
+    ## Panel: [Title] / ### Observations / ### Trends / ### Top Consumers
+    ### Anomalies / ### Assessment / ### Recommendations
 
-| Path | Content |
-|------|---------|
-| media/ | Panel screenshots: grafana_{PanelName}_{YYYYMMDD_HHMMSS}.png |
-| logs/ | AI analysis reports: grafana_analysis_{YYYYMMDD_HHMMSS}.txt |
+================================================================================
+DATA DIRECTORIES
+================================================================================
 
-## Architecture
+media/ -- Panel screenshots (6 per daily run)
+  Pattern: grafana_{Panel_Name}_YYYYMMDD_HHMMSS.png
+  6 panels: CPU_Usage, Memory_Usage_w_o_cache, Receive_Bandwidth,
+    Transmit_Bandwidth, Rate_of_Received_Packets_Dropped,
+    Rate_of_Transmitted_Packets_Dropped
+  Retention: ~7+ days visible
 
-### Panel Capture Layout
+logs/ -- AI analysis text logs
+  Pattern: grafana_analysis_YYYYMMDD_HHMMSS.txt
+  Content: timestamp, severity, panel capture [OK]/[ERROR], AI analysis per panel,
+    summary statistics (captured count, AI analyses, errors)
 
-Grafana v6.4.2 uses an internal `.view` scroll container (scrollHeight ~3571px). Charts are lazy-rendered when scrolled into view. The monitor scrolls to specific positions, waits for render, then captures individual `.panel-wrapper` elements:
+================================================================================
+JSON/SESSION FILES
+================================================================================
 
-| Group | scroll_top | render_wait | Panels Captured |
-|-------|------------|-------------|-----------------|
-| 1 | 0 | 2s | CPU Usage |
-| 2 | 300 | 2s | Memory Usage (w/o cache) |
-| 3 | 1500 | 8s | Receive Bandwidth, Transmit Bandwidth |
-| 4 | 2600 | 10s | Rate of Received Packets Dropped, Rate of Transmitted Packets Dropped |
+grafana_auth_cookies.json -- {saved_at: ISO timestamp, cookies: [...]}
+  Last saved: 2026-06-04T04:30:56
 
-### Dependency Graph
+================================================================================
+EXTERNAL FILES
+================================================================================
 
-```
-run_once.py
-  ├── grafana_auth_manager.py (cookie management, 24hr expiry)
-  │     └── config.py (credentials, AUTH_EXPIRY_SECONDS)
-  ├── capture_charts() → Playwright browser automation
-  │     ├── Scroll .view container per group
-  │     ├── Find .panel-wrapper elements by title
-  │     ├── Element-level screenshot (auto-crop, no Grafana chrome)
-  │     └── ai_analysis.py → analyze_screenshot() per panel
-  │           └── prompt_manager.py → prompts/grafana_analysis.md
-  └── send_dingtalk() + save_analysis()
-        └── dingtalk_sender.py
-```
+/root/.hermes/scripts/grafana_monitor.sh   Cron wrapper (04:30 daily, no_agent=true)
+  Sources /root/.hermes/.env, cd /home/hermes/Grafana, runs: python3 run_once.py
 
-### Execution Flow
+================================================================================
+ENVIRONMENT VARIABLES
+================================================================================
 
-1. **Auth**: GrafanaAuthManager.ensure_fresh_auth()
-   - Load saved cookies from grafana_auth_cookies.json
-   - If expired (>24hr), perform Playwright login → save new cookies
-
-2. **Capture + AI** (per panel, sequentially):
-   - Scroll `.view` container to group's `scroll_top` position
-   - Wait `render_wait` seconds for lazy-render
-   - Find `.panel-wrapper` elements matching panel title substrings
-   - Element-level screenshot: `wrapper.screenshot()` (auto-cropped, no header/sidebar)
-   - AI analysis: ThreadPoolExecutor with 30s timeout on `analyze_screenshot()`
-   - Append result to results list
-
-3. **Severity + Report**:
-   - If any panel fails (no screenshot or AI error): severity = SYSTEM_ERROR
-   - Otherwise: severity = NORMAL
-   - send_dingtalk() → "[04:30] Check the Computer Resources via Grafana —— Severity: {severity}"
-   - save_analysis() → grafana/logs/grafana_analysis_{YYYYMMDD_HHMMSS}.txt
-
-### AI Analysis
-
-Each panel screenshot is sent to DashScope qwen3.5-flash multimodal model:
-
-- **API endpoint**: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
-- **Model**: qwen3.5-flash
-- **API key**: DASHSCOPE2_API_KEY (fallback: DASHSCOPE_API_KEY)
-- **Timeout**: 25s API call + 30s ThreadPoolExecutor wrapper
-- **Prompt**: prompts/grafana_analysis.md — structured analysis covering trends, top consumers, anomalies, capacity assessment, health summary
-- **AI timeout handling**: If AI times out, the panel result includes an error but the monitor continues to the next panel. The overall severity becomes SYSTEM_ERROR if any panel has an AI error.
-
-### Screenshot Technique
-
-Element-level capture via Playwright `locator('.panel-wrapper').screenshot()`:
-- Each screenshot contains only the panel content (title + chart/table + legend)
-- No Grafana header, sidebar, navigation bar, or time picker visible
-- File sizes: 35-104 KB (vs 264-300 KB for full viewport screenshots)
-- Filenames sanitized via `re.sub(r'[^a-zA-Z0-9_]', '_', title)` to handle special characters like `(w/o cache)`
-
-## Configuration (config.py)
-
-### Dashboard
-
-- GRAFANA_HOST: https://grafana001.sscp.mtr.com.hk
-- DASHBOARD_URL: /d/85a562078cdf77779eaa1add43ccec1e/kubernetes-compute-resources-namespace-pods?orgId=1&refresh=10s&from=now-24h&to=now
-
-### CAPTURES (run_once.py)
-
-Each capture entry has: name, scroll_top, panels (title substrings), render_wait (seconds).
-
-### Thresholds
-
-- capture_error_any: True → Any panel capture failure = SYSTEM_ERROR
-
-### Browser
-
-- Viewport: 1920x1080
-- Navigation timeout: 120s
-- SPA render wait: 15s
-- Auth wait after login: 10s
-
-## Credentials (Environment Variables)
-
-Required:
-- GRAFANA_PASSWORD — Grafana login password (no fallback, raises RuntimeError if missing)
-
-Optional:
-- GRAFANA_USERNAME — Default: aliops4
-- DASHSCOPE2_API_KEY — DashScope AI API key (fallback: DASHSCOPE_API_KEY)
-- DINGTALK_WEBHOOK_URL — DingTalk group webhook URL
-
-Auth session:
-- Cookie file: Grafana/grafana_auth_cookies.json
-- Session expiry: 24 hours (AUTH_EXPIRY_SECONDS)
-
-## Operational Commands
-
-### Run monitor once
-
-```
-cd /home/hermes/Grafana && python3 run_once.py
-```
-
-### Refresh auth session
-
-```
-cd /home/hermes/Grafana && python3 -c "import asyncio; from grafana_auth_manager import refresh_grafana_session; asyncio.run(refresh_grafana_session())"
-```
-
-### Media cleanup
-
-cleanup_media.py at workspace root handles grafana/media/ and grafana/logs/ with 7-day retention.
-
-## Known Issues / Pitfalls
-
-1. Grafana v6.4.2 (2019) is very old. Uses internal `.view` scroll container, lazy-renders charts on scroll. Modern panel export APIs are not available.
-2. Network panels (scroll_top >= 1500) need 8-10s render_wait due to lazy rendering. CPU/Memory panels only need 2s.
-3. AI analysis timeout: DashScope occasionally takes >25s. The 30s ThreadPoolExecutor wrapper prevents hangs but triggers SYSTEM_ERROR on timeout even when chart capture succeeded. This is a known false-positive issue.
-4. Filename sanitization: Panel titles with special characters like `(w/o cache)` are sanitized via regex to `w_o_cache`. Old code used brittle `.replace()` chains that produced `o_cache` (truncated).
-5. ai_analysis.py loads DASHSCOPE2_API_KEY at module load time (global client). If the env var changes after import, the client won't pick it up. Ensure env is available before running.
-6. The `.view` container selector is specific to Grafana v6.4.2. If Grafana is upgraded, scroll positioning logic may need to change to `.scrollbar-view` or similar.
-7. run_once.py uses `asyncio.timeout()` wrapper with NAVIGATION_TIMEOUT / 1000 + 120 seconds. If the full capture+AI cycle exceeds this, it will abort mid-flight.
+Required: GRAFANA_PASSWORD, DASHSCOPE2_API_KEY (or DASHSCOPE_API_KEY), DINGTALK_WEBHOOK_URL
+Optional: GRAFANA_USERNAME (default "aliops4")

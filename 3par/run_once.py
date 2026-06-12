@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from fetch_system_spec import fetch_system_specs
 from dingtalk_sender import send_via_webhook
 from threepar_token_manager import ThreeParTokenManager
-from config import SYSTEMS, SYSTEM_NAME, MEDIA_DIR
+from config import SYSTEMS, SYSTEM_NAME, MEDIA_DIR, SPA_RENDER_WAIT
 from prompt_manager import prompt_manager
 
 # DashScope client
@@ -144,8 +144,8 @@ def _build_multi_spec_text(results):
 # Playwright capture (per system)
 # ---------------------------------------------------------------------------
 
-async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
-    """Capture dashboard + alerts screenshots and DOM metrics for one system."""
+async def capture_all_for_system(system_key, spec_data=None):
+    """Capture dashboard + alerts + 7day alerts screenshots and DOM metrics for one system."""
     cfg = SYSTEMS[system_key]
     host = cfg["host"]
     login_url = f"{host}/#/login"
@@ -157,9 +157,18 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
         "?f_q=activityState%3ANew%20activityState%3ARunning%20activityState%3AFailed%20status%3AWarning"
         "&f_sort=created%3Adesc"
     )
+    alerts_7d_url = (
+        f"{host}/#/activity/r/activity/REST/activityviewservice/"
+        f"systems/{cfg.get('system_id', '')}/alerts/"
+        "a2445a2be8788e6d0710e135eca4093d"
+        "?f_q=status%3ACritical%20status%3AWarning%20status%3AUnknown"
+        "&f_sort=created%3Adesc"
+    )
+    hw_nodes_url = f"{host}/#/hw-controller-nodes/show/overview/r/system/REST"
     sys_name = cfg["name"]
     sys_id = cfg.get("system_id", "")
-    spa_wait = 10 if system_key == "PROD" else 5
+    spa_wait = SPA_RENDER_WAIT  # 60s — allow SPA charts/widgets to fully render
+    print(f"  [{system_key}] SPA render wait: {spa_wait}s per capture")
 
     # Get session
     manager = ThreeParTokenManager(system_key)
@@ -174,8 +183,12 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
     browser = None
     dash_path = ""
     alerts_path = ""
+    alerts_7d_path = ""
+    hw_nodes_path = ""
     dom_dash = {"values": {}, "abnormalities": [], "severity": "UNKNOWN"}
     dom_alerts = {"values": {}, "abnormalities": [], "severity": "UNKNOWN"}
+    dom_alerts_7d = {"values": {}, "abnormalities": [], "severity": "UNKNOWN"}
+    dom_hw_nodes = {"values": {}, "abnormalities": [], "severity": "UNKNOWN"}
     try:
         from playwright.async_api import async_playwright
         async with async_playwright() as p:
@@ -195,6 +208,9 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
             try:
                 await page.goto(dashboard_url, wait_until='domcontentloaded', timeout=60000)
                 await asyncio.sleep(spa_wait)
+                # Scroll to top (SPA may render with mid-scroll position)
+                await page.evaluate("window.scrollTo(0, 0); document.querySelectorAll('[class*=scroll],[style*=overflow]').forEach(el => el.scrollTo(0, 0))")
+                await asyncio.sleep(0.3)
                 ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
                 dash_path = str(MEDIA_DIR / f"dashboard_{system_key}_{ts}.png")
                 await page.screenshot(path=dash_path, full_page=True)
@@ -211,6 +227,9 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
             try:
                 await page2.goto(alerts_url, wait_until='domcontentloaded', timeout=60000)
                 await asyncio.sleep(spa_wait)
+                # Scroll to top (SPA may render with mid-scroll position)
+                await page2.evaluate("window.scrollTo(0, 0); document.querySelectorAll('[class*=scroll],[style*=overflow]').forEach(el => el.scrollTo(0, 0))")
+                await asyncio.sleep(0.3)
                 ts2 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
                 alerts_path = str(MEDIA_DIR / f"alerts_{system_key}_{ts2}.png")
                 await page2.screenshot(path=alerts_path, full_page=True)
@@ -220,6 +239,44 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
                 print(f"  [{system_key}] Alerts capture failed: {e}")
                 dom_alerts = {"values": {}, "abnormalities": [f"Alerts capture failed: {e}"], "severity": "SYSTEM_ERROR"}
                 alerts_path = ""
+
+            # 7-Day Alerts (Critical/Warning/Unknown)
+            page3 = await context.new_page()
+            print(f"  [{system_key}] Capturing 7-day alerts...")
+            try:
+                await page3.goto(alerts_7d_url, wait_until='domcontentloaded', timeout=60000)
+                await asyncio.sleep(spa_wait)
+                # Scroll to top (SPA may render with mid-scroll position)
+                await page3.evaluate("window.scrollTo(0, 0); document.querySelectorAll('[class*=scroll],[style*=overflow]').forEach(el => el.scrollTo(0, 0))")
+                await asyncio.sleep(0.3)
+                ts3 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                alerts_7d_path = str(MEDIA_DIR / f"alerts_7d_{system_key}_{ts3}.png")
+                await page3.screenshot(path=alerts_7d_path, full_page=True)
+                alerts_7d_text = await page3.inner_text('body')
+                dom_alerts_7d = extract_alerts_7d_metrics(alerts_7d_text)
+            except Exception as e:
+                print(f"  [{system_key}] 7-day alerts capture failed: {e}")
+                dom_alerts_7d = {"values": {}, "abnormalities": [f"7-day alerts capture failed: {e}"], "severity": "SYSTEM_ERROR"}
+                alerts_7d_path = ""
+
+            # Hardware Controller Nodes
+            page4 = await context.new_page()
+            print(f"  [{system_key}] Capturing HW controller nodes...")
+            try:
+                await page4.goto(hw_nodes_url, wait_until='domcontentloaded', timeout=60000)
+                await asyncio.sleep(spa_wait)
+                # Scroll to top (SPA may render with mid-scroll position)
+                await page4.evaluate("window.scrollTo(0, 0); document.querySelectorAll('[class*=scroll],[style*=overflow]').forEach(el => el.scrollTo(0, 0))")
+                await asyncio.sleep(0.3)
+                ts4 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                hw_nodes_path = str(MEDIA_DIR / f"hw_nodes_{system_key}_{ts4}.png")
+                await page4.screenshot(path=hw_nodes_path, full_page=True)
+                hw_nodes_text = await page4.inner_text('body')
+                dom_hw_nodes = extract_hw_nodes_metrics(hw_nodes_text)
+            except Exception as e:
+                print(f"  [{system_key}] HW controller nodes capture failed: {e}")
+                dom_hw_nodes = {"values": {}, "abnormalities": [f"HW controller nodes capture failed: {e}"], "severity": "SYSTEM_ERROR"}
+                hw_nodes_path = ""
 
     except Exception as e:
         print(f"  [{system_key}] Browser error: {e}")
@@ -231,7 +288,7 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
             except Exception:
                 pass
 
-    if not dash_path or not alerts_path:
+    if not dash_path or not alerts_path or not alerts_7d_path or not hw_nodes_path:
         print(f"  [{system_key}] Missing screenshots, using fallback DOM data")
 
     # AI analysis — dashboard
@@ -241,14 +298,6 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
         # Store PROD results in prompt_manager history for DR/UAT reference
         if system_key == "PROD" and "error" not in ai_dash:
             prompt_manager.store_analysis(system_key, "dashboard", ai_dash)
-        # Save prompt + response to organized logs/ mirroring prompts/ structure
-        if log_dir:
-            timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST")
-            try:
-                await asyncio.to_thread(save_analysis_prompt_and_response,
-                    log_dir, system_key, "dashboard", timestamp, dash_prompt, ai_dash)
-            except Exception as e:
-                print(f"  [{system_key}] Warning: Failed to save prompt/response: {e}")
     else:
         ai_dash = {"error": "No screenshot"}
 
@@ -259,18 +308,30 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
         # Store PROD results in prompt_manager history for DR/UAT reference
         if system_key == "PROD" and "error" not in ai_alerts:
             prompt_manager.store_analysis(system_key, "alerts", ai_alerts)
-        # Save prompt + response to organized logs/ mirroring prompts/ structure
-        if log_dir:
-            timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST")
-            try:
-                await asyncio.to_thread(save_analysis_prompt_and_response,
-                    log_dir, system_key, "alerts", timestamp, alerts_prompt, ai_alerts)
-            except Exception as e:
-                print(f"  [{system_key}] Warning: Failed to save prompt/response: {e}")
     else:
         ai_alerts = {"error": "No screenshot"}
 
-    result["dashboard"] = {"values": ai_dash if "error" not in ai_dash else dom_dash,
+    # AI analysis — 7-day alerts (Critical/Warning/Unknown)
+    if alerts_7d_path:
+        print(f"  [{system_key}] AI analyzing 7-day alerts...")
+        ai_alerts_7d, alerts_7d_prompt = await asyncio.to_thread(analyze_alerts_7d, alerts_7d_path, system_key, spec_data)
+        # Store PROD results in prompt_manager history for DR/UAT reference
+        if system_key == "PROD" and "error" not in ai_alerts_7d:
+            prompt_manager.store_analysis(system_key, "alerts_7d", ai_alerts_7d)
+    else:
+        ai_alerts_7d = {"error": "No screenshot"}
+
+    # AI analysis — HW controller nodes
+    if hw_nodes_path:
+        print(f"  [{system_key}] AI analyzing HW controller nodes...")
+        ai_hw_nodes, hw_nodes_prompt = await asyncio.to_thread(analyze_hw_nodes, hw_nodes_path, system_key, spec_data)
+        # Store PROD results in prompt_manager history for DR/UAT reference
+        if system_key == "PROD" and "error" not in ai_hw_nodes:
+            prompt_manager.store_analysis(system_key, "hw_nodes", ai_hw_nodes)
+    else:
+        ai_hw_nodes = {"error": "No screenshot"}
+
+    result["dashboard"] = {"values": ai_dash if "error" not in ai_dash else dom_dash.get("values", {}),
                            "severity": ai_dash.get("severity", dom_dash.get("severity", "UNKNOWN")),
                            "ai_notes": ai_dash.get("notes", ""),
                            "screenshot_path": dash_path}
@@ -279,7 +340,7 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
     else:
         result["dashboard"]["abnormality_messages"] = dom_dash.get("abnormalities", [])
 
-    result["alerts"] = {"values": ai_alerts if "error" not in ai_alerts else dom_alerts,
+    result["alerts"] = {"values": ai_alerts if "error" not in ai_alerts else dom_alerts.get("values", {}),
                         "severity": ai_alerts.get("severity", dom_alerts.get("severity", "UNKNOWN")),
                         "ai_notes": ai_alerts.get("notes", ""),
                         "screenshot_path": alerts_path}
@@ -287,6 +348,24 @@ async def capture_all_for_system(system_key, spec_data=None, log_dir=None):
         result["alerts"]["abnormality_messages"] = ai_alerts["abnormalities"]
     else:
         result["alerts"]["abnormality_messages"] = dom_alerts.get("abnormalities", [])
+
+    result["alerts_7d"] = {"values": ai_alerts_7d if "error" not in ai_alerts_7d else dom_alerts_7d.get("values", {}),
+                           "severity": ai_alerts_7d.get("severity", dom_alerts_7d.get("severity", "UNKNOWN")),
+                           "ai_notes": ai_alerts_7d.get("notes", ""),
+                           "screenshot_path": alerts_7d_path}
+    if "abnormalities" in ai_alerts_7d and isinstance(ai_alerts_7d.get("abnormalities"), list):
+        result["alerts_7d"]["abnormality_messages"] = ai_alerts_7d["abnormalities"]
+    else:
+        result["alerts_7d"]["abnormality_messages"] = dom_alerts_7d.get("abnormalities", [])
+
+    result["hw_nodes"] = {"values": ai_hw_nodes if "error" not in ai_hw_nodes else dom_hw_nodes.get("values", {}),
+                          "severity": ai_hw_nodes.get("severity", dom_hw_nodes.get("severity", "UNKNOWN")),
+                          "ai_notes": ai_hw_nodes.get("notes", ""),
+                          "screenshot_path": hw_nodes_path}
+    if "abnormalities" in ai_hw_nodes and isinstance(ai_hw_nodes.get("abnormalities"), list):
+        result["hw_nodes"]["abnormality_messages"] = ai_hw_nodes["abnormalities"]
+    else:
+        result["hw_nodes"]["abnormality_messages"] = dom_hw_nodes.get("abnormalities", [])
 
     return result
 
@@ -399,9 +478,79 @@ def extract_alerts_metrics(page_text):
     return metrics
 
 
-# ---------------------------------------------------------------------------
-# AI analysis helpers
-# ---------------------------------------------------------------------------
+def extract_alerts_7d_metrics(page_text):
+    """Extract metrics from 7-day alerts page (Critical/Warning/Unknown)."""
+    metrics = {"values": {}, "abnormalities": [], "severity": "NORMAL"}
+
+    total_match = re.search(r'(\d+)\s*matches', page_text, re.IGNORECASE)
+    if total_match:
+        metrics["values"]["total_alerts_7d"] = int(total_match.group(1))
+
+    critical_count = page_text.count("Critical")
+    warning_count = page_text.count("Warning")
+    if critical_count > 0:
+        metrics["values"]["critical_alerts_7d"] = critical_count
+        metrics["abnormalities"].append(f"{critical_count} Critical alerts in 7-day window")
+        metrics["severity"] = "CRITICAL"
+    if warning_count > 0:
+        metrics["values"]["warning_alerts_7d"] = warning_count
+        if metrics["severity"] == "NORMAL":
+            metrics["severity"] = "WARNING"
+
+    total = metrics["values"].get("total_alerts_7d", 0)
+    if total > 20:
+        metrics["abnormalities"].append(f"{total} total alerts in 7-day window exceeds threshold")
+        metrics["severity"] = "CRITICAL"
+    elif total > 5:
+        metrics["abnormalities"].append(f"{total} total alerts in 7-day window")
+        if metrics["severity"] == "NORMAL":
+            metrics["severity"] = "WARNING"
+
+    return metrics
+
+
+def extract_hw_nodes_metrics(page_text):
+    """Extract metrics from HW controller nodes page DOM text."""
+    metrics = {"values": {}, "abnormalities": [], "severity": "NORMAL"}
+
+    # Count nodes
+    online = page_text.count("Online")
+    offline = page_text.count("Offline")
+    degraded = page_text.count("Degraded")
+    metrics["values"]["online_nodes"] = online
+    metrics["values"]["offline_nodes"] = offline
+    metrics["values"]["degraded_nodes"] = degraded
+    metrics["values"]["total_nodes"] = online + offline + degraded
+
+    # Check for critical LED states
+    critical_led = page_text.count("Critical")
+    warning_led = page_text.count("Warning")
+    if critical_led > 0:
+        metrics["abnormalities"].append(f"{critical_led} controller node(s) with Critical LED")
+        metrics["severity"] = "CRITICAL"
+    if warning_led > 0:
+        metrics["abnormalities"].append(f"{warning_led} controller node(s) with Warning LED")
+        if metrics["severity"] == "NORMAL":
+            metrics["severity"] = "WARNING"
+
+    if offline > 0:
+        metrics["abnormalities"].append(f"{offline} controller node(s) Offline")
+        metrics["severity"] = "CRITICAL"
+    if degraded > 0:
+        metrics["abnormalities"].append(f"{degraded} controller node(s) Degraded")
+        metrics["severity"] = "CRITICAL"
+
+    # Check cache status
+    cache_match = re.search(r'cache[:\s]+(\d+)%', page_text, re.IGNORECASE)
+    if cache_match:
+        cache_pct = int(cache_match.group(1))
+        metrics["values"]["cache_pct"] = cache_pct
+        if cache_pct < 50:
+            metrics["abnormalities"].append(f"Cache at {cache_pct}% — below expected level")
+            if metrics["severity"] == "NORMAL":
+                metrics["severity"] = "WARNING"
+
+    return metrics
 
 def _encode_image(path):
     with open(path, "rb") as f:
@@ -491,19 +640,76 @@ def analyze_alerts(screenshot_path, system_key, spec_data):
     return _call_ai(messages), prompt
 
 
-# ---------------------------------------------------------------------------
-# Report building
-# ---------------------------------------------------------------------------
+def analyze_alerts_7d(screenshot_path, system_key, spec_data):
+    """Analyze 7-day alerts screenshot (Critical/Warning/Unknown) using prompt from prompts/ dir.
+
+    Returns (ai_result_dict, prompt_text) tuple.
+    """
+    spec_context = _build_system_spec_context(system_key, spec_data)
+    cfg = SYSTEMS.get(system_key, {})
+    current_date = datetime.datetime.now().strftime("%Y-%m-%d (%A)")
+    # For DR/UAT, include PROD analysis as comparison context
+    prod_analysis = ""
+    if system_key != "PROD":
+        prod_analysis = prompt_manager.get_prod_analysis_context()
+    prompt = prompt_manager.format_prompt(
+        "threepar_alerts_7d",
+        system_key=system_key,
+        system_name=cfg.get("name", "?"),
+        host=cfg.get("host", "?"),
+        model=cfg.get("model", "?"),
+        spec_context=spec_context,
+        current_date=current_date,
+        prod_analysis=prod_analysis,
+    )
+    image_b64 = _encode_image(screenshot_path)
+    messages = [{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
+        {"type": "text", "text": prompt}
+    ]}]
+    return _call_ai(messages), prompt
+
+
+def analyze_hw_nodes(screenshot_path, system_key, spec_data):
+    """Analyze HW controller nodes screenshot using prompt from prompts/ dir.
+
+    Returns (ai_result_dict, prompt_text) tuple.
+    """
+    spec_context = _build_system_spec_context(system_key, spec_data)
+    cfg = SYSTEMS.get(system_key, {})
+    current_date = datetime.datetime.now().strftime("%Y-%m-%d (%A)")
+    # For DR/UAT, include PROD analysis as comparison context
+    prod_analysis = ""
+    if system_key != "PROD":
+        prod_analysis = prompt_manager.get_prod_analysis_context()
+    prompt = prompt_manager.format_prompt(
+        "threepar_hw_nodes",
+        system_key=system_key,
+        system_name=cfg.get("name", "?"),
+        host=cfg.get("host", "?"),
+        model=cfg.get("model", "?"),
+        spec_context=spec_context,
+        current_date=current_date,
+        prod_analysis=prod_analysis,
+    )
+    image_b64 = _encode_image(screenshot_path)
+    messages = [{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
+        {"type": "text", "text": prompt}
+    ]}]
+    return _call_ai(messages), prompt
 
 def build_per_system_report(capture_result, spec_data):
     """Build report for one system."""
     dashboard = capture_result.get("dashboard", {})
     alerts = capture_result.get("alerts", {})
+    alerts_7d = capture_result.get("alerts_7d", {})
+    hw_nodes = capture_result.get("hw_nodes", {})
     system_key = capture_result.get("system_key", "?")
     system_name = capture_result.get("system_name", "?")
 
     severities = []
-    for section in [dashboard, alerts]:
+    for section in [dashboard, alerts, alerts_7d, hw_nodes]:
         sev = section.get("severity", "UNKNOWN")
         if sev != "UNKNOWN":
             severities.append(sev)
@@ -516,17 +722,58 @@ def build_per_system_report(capture_result, spec_data):
         abnormality_messages.extend([f"[Dashboard] {m}" for m in dashboard["abnormality_messages"]])
     if alerts.get("abnormality_messages"):
         abnormality_messages.extend([f"[Alerts] {m}" for m in alerts["abnormality_messages"]])
+    if alerts_7d.get("abnormality_messages"):
+        abnormality_messages.extend([f"[7-Day Alerts] {m}" for m in alerts_7d["abnormality_messages"]])
+    if hw_nodes.get("abnormality_messages"):
+        abnormality_messages.extend([f"[HW Nodes] {m}" for m in hw_nodes["abnormality_messages"]])
 
     metrics = {}
+
+    # Helper: get value with fallback key aliases (DOM keys vs AI keys)
+    _DASH_KEY_ALIASES = {
+        "total_usage_pct": "total_capacity_pct",
+        "ssd_usage_pct": "ssd_capacity_pct",
+        "fc_usage_pct": "fc_capacity_pct",
+    }
+
+    def _get(d, key, default="N/A"):
+        """Get value trying primary key first, then DOM alias."""
+        v = d.get(key)
+        if v is not None:
+            return v
+        alias = _DASH_KEY_ALIASES.get(key)
+        if alias:
+            v = d.get(alias)
+            if v is not None:
+                return v
+        return default
+
     if dashboard.get("values"):
         dv = dashboard["values"]
-        for k in ["total_capacity_pct", "ssd_capacity_pct", "fc_capacity_pct",
-                   "unprotected_volumes", "rmc_configured", "compaction_ratio"]:
-            metrics[k] = dv.get(k, "N/A")
+        for k in ["total_usage_pct", "total_max_gib", "total_online_gib", "total_free_gib",
+                   "ssd_usage_pct", "ssd_max_gib", "ssd_online_gib",
+                   "fc_usage_pct", "fc_max_gib", "fc_online_gib",
+                   "nl_usage_pct", "nl_max_gib", "nl_online_gib",
+                   "compaction_ratio", "unprotected_volumes", "unprotected_gib",
+                   "rmc_configured"]:
+            metrics[k] = _get(dv, k)
     if alerts.get("values"):
         av = alerts["values"]
-        for k in ["total_alerts", "sqlite_db_errors"]:
+        for k in ["total_alerts", "new_alerts", "running_alerts", "failed_alerts",
+                   "sqlite_db_errors"]:
             metrics[k] = av.get(k, "N/A")
+    if alerts_7d.get("values"):
+        a7 = alerts_7d["values"]
+        for k in ["total_alerts", "critical_alerts", "warning_alerts", "unknown_alerts"]:
+            # Try AI key first ("total_alerts"), then DOM key ("total_alerts_7d")
+            v = a7.get(k)
+            if v is None:
+                v = a7.get(f"{k}_7d")
+            metrics[f"{k}_7d"] = v if v is not None else "N/A"
+    if hw_nodes.get("values"):
+        hn = hw_nodes["values"]
+        for k in ["total_nodes", "online_nodes", "degraded_nodes", "offline_nodes", "cache_pct"]:
+            metrics[f"hw_{k}"] = hn.get(k, "N/A")
 
     if spec_data:
         sys_info = spec_data.get("system", {})
@@ -540,12 +787,19 @@ def build_per_system_report(capture_result, spec_data):
         critical_cpgs = [c["name"] for c in cpgs.get("cpgs", [])
                         if c.get("max_gib", 0) > 0 and c.get("usage_pct", 0) > 95]
         metrics["spec_critical_cpgs"] = ", ".join(critical_cpgs) if critical_cpgs else "None"
+        warn_cpgs = [c["name"] for c in cpgs.get("cpgs", [])
+                    if c.get("max_gib", 0) > 0 and 85 < c.get("usage_pct", 0) <= 95]
+        metrics["spec_warning_cpgs"] = ", ".join(warn_cpgs) if warn_cpgs else "None"
 
     ai_notes = []
     if dashboard.get("ai_notes"):
         ai_notes.append(f"Dashboard AI: {dashboard['ai_notes']}")
     if alerts.get("ai_notes"):
         ai_notes.append(f"Alerts AI: {alerts['ai_notes']}")
+    if alerts_7d.get("ai_notes"):
+        ai_notes.append(f"7-Day Alerts AI: {alerts_7d['ai_notes']}")
+    if hw_nodes.get("ai_notes"):
+        ai_notes.append(f"HW Nodes AI: {hw_nodes['ai_notes']}")
 
     return {
         "system_key": system_key,
@@ -697,35 +951,6 @@ def save_ai_responses(report):
     return str(log_file)
 
 
-def save_analysis_prompt_and_response(log_dir, system_key, analysis_type, timestamp, prompt_text, ai_result):
-    """Save filled-in prompt and AI response to organized log directory.
-
-    Structure mirrors prompts/:
-      logs/dashboard/PROD_20260515_103829_prompt.txt
-      logs/dashboard/PROD_20260515_103829_response.json
-      logs/alerts/DR_20260515_103829_prompt.txt
-      logs/alerts/DR_20260515_103829_response.json
-    """
-    type_dir = log_dir / analysis_type  # logs/dashboard/ or logs/alerts/
-    type_dir.mkdir(parents=True, exist_ok=True)
-
-    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-
-    # Save filled-in prompt
-    prompt_file = type_dir / f"{system_key}_{ts}_prompt.txt"
-    with open(prompt_file, "w", encoding="utf-8") as f:
-        f.write(f"# {analysis_type.upper()} Analysis — {system_key}\n")
-        f.write(f"# Time: {timestamp}\n")
-        f.write("=" * 70 + "\n\n")
-        f.write(prompt_text)
-
-    # Save AI response
-    response_file = type_dir / f"{system_key}_{ts}_response.json"
-    with open(response_file, "w", encoding="utf-8") as f:
-        f.write(json.dumps(ai_result, indent=2, ensure_ascii=False))
-
-    return str(prompt_file), str(response_file)
-
 
 # ---------------------------------------------------------------------------
 # Main
@@ -737,9 +962,6 @@ async def run_capture_and_report(all_specs):
     print(f"{'=' * 60}")
     print()
 
-    log_dir = Path(__file__).parent / "logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
-
     # Step 2: Capture + AI per system
     per_system_reports = []
     for key in ["PROD", "DR", "UAT"]:
@@ -747,7 +969,7 @@ async def run_capture_and_report(all_specs):
         print(f"Processing {key}")
         print(f"{'=' * 60}")
         try:
-            capture_result = await capture_all_for_system(key, all_specs.get(key, {}), log_dir)
+            capture_result = await capture_all_for_system(key, all_specs.get(key, {}))
             if capture_result:
                 spec_data = all_specs.get(key, {})
                 report = build_per_system_report(capture_result, spec_data)

@@ -1,326 +1,178 @@
-# 3PAR SSMC Monitoring — Procedure Document
+================================================================================
+3PAR SSMC MONITORING SUITE - DETAILED DIRECTORY STRUCTURE
+/home/hermes/3par/
+================================================================================
 
-## Overview
+OVERVIEW:
+  Automated monitoring for 3 HPE 3PAR storage systems (PROD/DR/UAT) via SSMC web UI.
+  Captures dashboard + alert screenshots with Playwright, runs AI analysis via DashScope
+  (qwen3.5-flash multimodal), and sends severity reports to DingTalk. Cron at 06:00 daily.
 
-Monitors three 3PAR storage systems via SSMC REST API + Playwright browser automation:
+FLOW:
+  fetch_all_specs() -> capture_all_for_system(PROD->DR->UAT) -> build_combined_report()
+  -> send_dingtalk() -> save_ai_responses()
 
-| Env | Name | URL | Hosts |
-|-----|------|-----|-------|
-| PROD | HQSSSCP3PAR01 | https://10.252.224.67:8443 | 13 |
-| DR | TWDSSCP3PAR01 | https://10.247.64.46:8443 | 7 |
-| UAT | TWDSSCP3PAR02 | https://10.247.64.92:8443 | 9 |
+================================================================================
+PYTHON SOURCE FILES
+================================================================================
 
-Captures dashboard and alerts screenshots, extracts DOM metrics, runs AI analysis
-(DashScope qwen3.5-flash), and sends severity reports to DingTalk.
+config.py (83 lines)
+  Centralized configuration. Defines 3 storage systems with hosts, credentials, paths.
+  SYSTEMS dict: PROD (HQSSSCP3PAR01 @ 10.252.224.67:8443),
+                DR   (TWDSSCP3PAR01 @ 10.247.64.46:8443),
+                UAT  (TWDSSCP3PAR02 @ 10.247.64.92:8443)
+  THRESHOLDS: total_capacity_pct:80%, ssd_capacity_pct:80%, fc_capacity_pct:80%,
+              unprotected_volumes:0, rmc_not_configured:True,
+              new_alerts_warning:10, new_alerts_critical:50
+  BROWSER_CONFIG: headless Chromium 1920x1080
+  SPA_RENDER_WAIT: 15s, AUTH_WAIT: 15s, NAVIGATION_TIMEOUT: 120s
+  ENV VARS: THREEPAR_USERNAME (default "opropr"), THREEPAR_PASSWORD (required)
 
-Project path: /home/hermes/3par/
-PROD cron schedule: 06:00 daily (no_agent=true, deliver=local, timeout=300s)
-PROD wrapper script: /root/.hermes/scripts/3par_monitor.sh
-Spec fetcher: manual run via `python3 fetch_system_spec.py` (fetches all 3 systems)
+ai_analysis.py (280 lines)
+  DashScope multimodal AI analysis of screenshots. Uses qwen3.5-flash model.
+  Functions:
+    _encode_image(path) -> base64 string
+    _call_ai(messages) -> parsed JSON dict
+    _call_ai_text(prompt, system_data) -> parsed JSON dict
+    analyze_dashboard_with_ai(screenshot_path) -> dashboard metrics JSON
+    analyze_alerts_with_ai(screenshot_path) -> alert metrics JSON
+    analyze_system_spec_with_ai(system_data) -> comprehensive system assessment
+  External: DashScope API (https://dashscope-intl.aliyuncs.com/compatible-mode/v1)
 
-## File Inventory
+dingtalk_sender.py (52 lines)
+  Sends alert messages to DingTalk robot webhook, logs to /log/ding_send_{MM}_{DD}_{HH}.txt.
+  Functions:
+    _write_log(content) -> appends to dated log file
+    send_via_webhook(content, at_all, at_mobiles) -> webhook response
+    send_via_webhook_markdown(title, text, at_all, at_mobiles) -> webhook response
+  External: DingTalk Webhook API (DINGTALK_WEBHOOK_URL env var)
 
-### Core Modules (required)
+fetch_system_spec.py (491 lines)
+  Fetches system specifications from all 3 3PAR SSMC instances via REST API.
+  Functions:
+    get_session_cookies(system_key) -> cookie dict
+    _api_get(session, base_url, endpoint, timeout) -> JSON response
+    fetch_system_specs(system_key, system_config) -> spec dict
+      Calls 8 REST endpoints: systems, nodes, alerts(24h), hosts, CPGs, ports,
+      recent alerts(1h), active alerts(24h)
+    format_system_summary(spec) -> readable text
+    format_all_specs(systems_data) -> combined text
+    main() -> saves system_spec.json + system_spec.txt
+  External: 3PAR SSMC REST API (3 instances)
 
-| File | Purpose |
-|------|---------|
-| config.py | URLs, thresholds, browser settings, constants |
-| threepar_token_manager.py | Session/cookie management with 8hr expiry + auto-refresh |
-| threepar_monitor.py | Core capture logic: dashboard + alerts via Playwright |
-| ai_analysis.py | DashScope AI analysis (screenshots + system spec context) |
-| prompt_manager.py | Loads prompts from prompts/*.md + system spec context |
-| dingtalk_sender.py | DingTalk webhook sender + log file writer |
-| run_once.py | Single execution entry point (used by cron) |
-| fetch_system_spec.py | Fetches system specs from SSMC REST API to system_spec.json |
+prompt_manager.py (302 lines)
+  Manages AI prompts from markdown files. PROD results serve as reference for DR/UAT.
+  Class PromptManager:
+    load_prompt(name) -> prompt text
+    format_prompt(name, **kwargs) -> formatted prompt
+    store_analysis(system_key, analysis_type, result) -> stores in history
+    get_prod_analysis_context() -> PROD findings for cross-env comparison
+  Module functions: get_dashboard_analysis_prompt(), get_alerts_analysis_prompt(),
+    get_system_spec_context(system_key), format_prompt(name, **kwargs)
 
-### Data Files
+run_once.py (1010 lines) -- MAIN ENTRY POINT
+  Single-cycle monitor for all 3 environments (PROD+DR+UAT). Cron entry point.
+  Functions:
+    fetch_all_specs() -> dict keyed by system
+    capture_all_for_system(system_key, spec_data) [ASYNC]
+      Per system: gets session -> Playwright Chromium -> captures 4 screenshots:
+        a) Dashboard (/#/dashboard)
+        b) Alerts (filtered: New/Running/Failed + Warning)
+        c) 7-Day Alerts (Critical/Warning/Unknown)
+        d) HW Controller Nodes (/#/hw-controller-nodes/show/overview)
+      Extracts DOM metrics from each page, runs AI analysis, stores PROD results
+    extract_dashboard_metrics(page_text) -> capacity, compaction, unprotected vols, RMC
+    extract_alerts_metrics(page_text) -> total alerts, sqlite errors, failed count
+    extract_alerts_7d_metrics(page_text) -> 7d alerts, critical, warning counts
+    extract_hw_nodes_metrics(page_text) -> online/offline/degraded nodes, cache %
+    analyze_dashboard(screenshot, system_key, spec) -> (ai_result, prompt_text)
+    analyze_alerts(screenshot, system_key, spec) -> (ai_result, prompt_text)
+    analyze_alerts_7d(screenshot, system_key, spec) -> (ai_result, prompt_text)
+    analyze_hw_nodes(screenshot, system_key, spec) -> (ai_result, prompt_text)
+    build_per_system_report(capture_result, spec_data) -> report dict
+    build_combined_report(per_system_reports, all_specs) -> overall report
+    send_dingtalk(report) -> "[06:00] Check 3PAR Status (PROD+DR+UAT) — Severity: {sev}"
+    save_ai_responses(report) -> logs/3par_ai_analysis_YYYYMMDD_HHMMSS.txt
+    run_capture_and_report(all_specs) [ASYNC] -> main orchestration
 
-| File | Purpose |
-|------|---------|
-| system_spec.json | Structured system spec (nodes, hosts, CPGs, ports, alerts) |
-| system_spec.txt | Human-readable system spec text |
-| prompts/threepar_dashboard.md | Dashboard screenshot analysis prompt |
-| prompts/threepar_alerts.md | Alerts page analysis prompt |
+threepar_token_manager.py (243 lines)
+  Cookie-based auth session management with Playwright login automation.
+  Class ThreeParTokenManager:
+    __init__(system_key="PROD") -> sets host, login_url, session_file
+    is_session_expired() -> bool (8 hour expiry)
+    refresh_session() [ASYNC] -> Playwright login, save cookies+storage+UA
+    verify_session_valid(auth_data) [ASYNC] -> checks server accepts cookies
+    ensure_fresh_session() [ASYNC] -> refresh if expired, verify, re-refresh if rejected
+  Module functions: refresh_threepar_session(), ensure_fresh_threepar_session()
 
-### Generated Output
+threepar_monitor.py (375 lines) -- LEGACY
+  Legacy single-system (PROD only) monitor. Superseded by run_once.py.
+  Functions: capture_dashboard(), capture_alerts(), extract_dashboard_metrics(page),
+    extract_alerts_metrics(page), capture_all()
 
-| Path | Content |
-|------|---------|
-| media/ | Dashboard and alerts screenshots |
-| logs/3par_ai_analysis_*.txt | Combined report (all 3 systems) |
-| logs/dashboard/{SYS}_{TS}_prompt.txt | Filled-in dashboard prompt for AI |
-| logs/dashboard/{SYS}_{TS}_response.json | AI JSON response |
-| logs/alerts/{SYS}_{TS}_prompt.txt | Filled-in alerts prompt for AI |
-| logs/alerts/{SYS}_{TS}_response.json | AI JSON response |
+================================================================================
+PROMPT FILES (prompts/)
+================================================================================
 
-Prompt and response logs mirror the `prompts/` directory structure —
-`logs/dashboard/` ↔ `prompts/threepar_dashboard.md`,
-`logs/alerts/` ↔ `prompts/threepar_alerts.md`.
+threepar_dashboard.md (114 lines)
+  Placeholders: {system_key}, {system_name}, {host}, {model}, {spec_context}, {prod_analysis}
+  Analyzes: capacity metrics (Total/SSD/FC/NL Online vs Max), CPG details,
+    compaction ratio, unprotected volumes, RMC status
+  Severity: CRITICAL >90% total or >95% CPG; WARNING >80% or >85% CPG
 
-## Architecture
+threepar_alerts.md (115 lines)
+  Placeholders: {system_key}, {system_name}, {host}, {model}, {spec_context},
+    {current_date}, {prod_analysis}
+  Analyzes: active alerts with 7-day filter rule (ONLY last 7 days)
+  Severity: CRITICAL for failed/DB errors/>50 alerts; WARNING for >10/recurring
 
-### Dependency Graph
+threepar_alerts_7d.md (104 lines)
+  Same placeholders as above
+  Analyzes: Critical/Warning/Unknown alerts within 7-day window
+  Severity: CRITICAL for any Critical alerts/>20 total; WARNING for >5 total
 
-```
-run_once.py (PROD + DR + UAT unified flow)
-  ├── fetch_system_spec.py → system_spec.json (all 3 systems)
-  ├── capture_all_for_system() → per-env Playwright capture
-  │     ├── threepar_token_manager.py (per-env sessions)
-  │     └── config.py
-  ├── analyze_dashboard/alerts() → AI via DashScope
-  │     └── prompt_manager.py
-  │           ├── prompts/threepar_dashboard.md
-  │           ├── prompts/threepar_alerts.md
-  │           ├── get_system_spec_context() → system_spec.json
-  │           └── analysis_history → PROD results shared with DR/UAT
-  └── build_report + send_dingtalk + save_ai_responses
-        └── dingtalk_sender.py
+threepar_hw_nodes.md (92 lines)
+  Same placeholders as above
+  Analyzes: HW controller node health (Online/Offline/Degraded, LEDs, cache %)
+  Severity: CRITICAL for any Offline/Degraded/LED Critical; WARNING for LED Warning
 
-ai_analysis.py (legacy single-system monitor, still PROD-only)
-  └── prompt_manager.py (PROD defaults)
-```
+================================================================================
+DATA DIRECTORIES
+================================================================================
 
-### Execution Flow
+logs/ -- AI analysis text logs
+  Pattern: 3par_ai_analysis_YYYYMMDD_HHMMSS.txt
+  Content: Multi-section report: overall severity, per-system AI notes, key metrics, abnormalities
+  Retention: daily at ~06:00 CST, accumulating
 
-1. **Spec Fetch** (fetch_system_specs for PROD, DR, UAT):
-   - REST API fetches all 3 systems → system_spec.json
-   - Each system requires Playwright login (separate session files)
-   - Saves combined JSON with `systems` key and text summary
+media/ -- Playwright screenshots
+  Pattern: {type}_{SYSTEM}_{YYYYMMDD_HHMMSS}.png
+  Types: dashboard, alerts, alerts_7d, hw_nodes
+  Systems: PROD, DR, UAT (4 screenshots x 3 systems = 12 per run)
 
-2. **Capture + AI** (per system, sequentially PROD → DR → UAT):
-   - **Auth**: ThreeParTokenManager(system_key).ensure_fresh_session()
-   - **Dashboard**: Navigate, screenshot, extract DOM metrics
-   - **AI Dashboard**: DashScope qwen3.5-flash analysis with prompt
-   - **AI Alerts**: DashScope qwen3.5-flash analysis with prompt
-   - **PROD → Store**: PROD analysis stored in prompt_manager.analysis_history
-   - **DR/UAT → Reference**: DR/UAT prompts include PROD analysis as context
+dingtalk_logs/ -- DingTalk message send logs
+  Pattern: ding_send_{MM}_{DD}.txt
 
-3. **Report** (run_once.py → build_combined_report()):
-   - Combines all 3 system reports
-   - Overall severity = highest of PROD/DR/UAT
-   - send_dingtalk() → "[06:00] Check 3PAR Status (PROD+DR+UAT) — Severity: {severity}"
-   - save_ai_responses() → 3par/logs/3par_ai_analysis_{YYYYMMDD_HHMMSS}.txt
+================================================================================
+JSON/SESSION FILES
+================================================================================
 
-### Cross-Environment Analysis History
+system_spec.json    -- Combined system specs from all 3 environments
+system_spec.txt     -- Human-readable spec output
+threepar_session.json     -- PROD session cookies + storage state + UA
+threepar_session_dr.json  -- DR session cookies
+threepar_session_uat.json -- UAT session cookies
 
-PROD is the primary environment — its AI analysis results serve as the
-baseline reference for DR and UAT comparison:
+================================================================================
+EXTERNAL FILES
+================================================================================
 
-1. After PROD dashboard + alerts AI analysis completes, results are stored:
-   `prompt_manager.store_analysis("PROD", "dashboard", result)`
-2. When analyzing DR/UAT, the prompt includes PROD's findings:
-   `prod_analysis = prompt_manager.get_prod_analysis_context()`
-3. The AI is instructed to compare DR/UAT against PROD patterns and
-   note shared vs environment-specific issues.
+/root/.hermes/scripts/3par_report.sh   Cron wrapper (06:00 daily, no_agent=true)
+  Sources /root/.hermes/.env, cd /home/hermes/3par, runs: python3 run_once.py
 
-### Alert Time Filter (7-day window)
+================================================================================
+ENVIRONMENT VARIABLES
+================================================================================
 
-All alerts analysis uses a 7-day rolling window from the current date.
-Alerts older than 7 days are completely excluded from:
-- total_alerts count
-- unique_alert_messages
-- abnormalities list
-- AI notes/summary
-
-If all visible alerts are older than 7 days, the AI reports:
-`total_alerts=0, severity="NORMAL", abnormalities=[]`
-
-## SSMC REST API Endpoints
-
-| Resource | Endpoint |
-|----------|----------|
-| System | /system/REST/systemservice/systems |
-| Nodes | /system/REST/systemservice/systems/{SYSTEM_ID}/nodes |
-| Ports | /system/REST/systemservice/systems/{SYSTEM_ID}/ports |
-| Hosts | /provisioning/REST/hostviewservice/systems/{SYSTEM_ID}/hosts |
-| CPGs | /rest/index/resources?category=cpgs&count=50 |
-| Alerts | /rest/index/resources?category=alerts&count=500&sort=created:desc |
-
-Note: Physical drives endpoint does not exist in SSMC v3.8.2.1.9 — drive data
-is only available through the dashboard UI, not REST.
-
-## Configuration (config.py)
-
-### SYSTEMS Dictionary
-
-config.py defines all three systems in a `SYSTEMS` dict:
-
-```python
-SYSTEMS = {
-    "PROD": {
-        "name": "HQSSSCP3PAR01",
-        "host": "https://10.252.224.67:8443",
-        "system_id": "2FF70002AC02298A",
-        "session_file": threepar_session.json,
-    },
-    "DR": {
-        "name": "TWDSSCP3PAR01",
-        "host": "https://10.247.64.46:8443",
-        "system_id": "2FF70002AC022985",  # Auto-discovered on first fetch
-        "session_file": threepar_session_dr.json,
-    },
-    "UAT": {
-        "name": "TWDSSCP3PAR02",
-        "host": "https://10.247.64.92:8443",
-        "system_id": "2FF70002AC022981",  # Auto-discovered on first fetch
-        "session_file": threepar_session_uat.json,
-    },
-}
-```
-
-Backwards-compatible defaults (`THREEPAR_HOST`, `SYSTEM_ID`, `SYSTEM_NAME`, `SESSION_FILE`)
-point to PROD so existing monitor code (run_once.py, threepar_monitor.py) is unaffected.
-
-### PROD URLs (backwards-compatible defaults)
-- THREEPAR_HOST: https://10.252.224.67:8443
-- THREEPAR_DASHBOARD: {THREEPAR_HOST}/#/dashboard
-- THREEPAR_ALERTS: {THREEPAR_HOST}/#/alerts
-- SYSTEM_NAME: HQSSSCP3PAR01
-- SYSTEM_ID: 2FF70002AC02298A
-
-### Thresholds
-- total_capacity_pct: > 80 WARNING, > 90 CRITICAL
-- ssd_capacity_pct: > 80 WARNING, > 90 CRITICAL
-- fc_capacity_pct: > 80 WARNING
-- unprotected_volumes: > 0 → CRITICAL
-- rmc_not_configured → WARNING
-- new_alerts: > 10 WARNING, > 50 CRITICAL
-
-### Browser
-- SPA_RENDER_WAIT: 15 seconds
-- NAVIGATION_TIMEOUT: 120 seconds
-- MEDIA_DIR: media/
-
-## Credentials (Environment Variables)
-
-Required:
-- THREEPAR_PASSWORD — SSMC password (no fallback)
-
-Optional:
-- THREEPAR_USERNAME — Default: opropr
-- DASHSCOPE2_API_KEY — AI analysis API key
-- DINGTALK_WEBHOOK_URL — DingTalk group webhook
-
-## System Spec Data (fetch_system_spec.py)
-
-`fetch_system_spec.py` fetches from **all three systems** (PROD, DR, UAT) in sequence.
-Each system requires its own Playwright login session — stored in separate session files:
-- `threepar_session.json` (PROD)
-- `threepar_session_dr.json` (DR)
-- `threepar_session_uat.json` (UAT)
-
-Fetched data stored in system_spec.json with top-level `systems` key:
-```json
-{
-  "fetch_time": "...",
-  "systems": {
-    "PROD": { ... spec data ... },
-    "DR": { ... spec data ... },
-    "UAT": { ... spec data ... }
-  }
-}
-```
-
-| Section | Content |
-|---------|---------|
-| system | Name, model, serial, state |
-| control_nodes | Node count, online status, cache %, LED state, uptime |
-| control_node_alerts_24h | Alerts in last 24 hours |
-| hosts | Connected hosts, OS, exported size, active paths |
-| cpgs | CPG capacity: max, online, free, usage %, volumes, compaction |
-| ports | Port state, mode, protocol, speed, connected device |
-| recent_alerts | Alerts within last 1 hour |
-| active_alerts_24h | Alerts within last 24 hours |
-
-The prompt_manager.get_system_spec_context() function produces compact summaries:
-
-**Single system** (for PROD dashboard/alerts AI analysis):
-```
-## 3PAR System Spec Context
-  [PROD] HQSSSCP3PAR01 | Model: HPE_3PAR 8200 | State: Normal
-  [PROD] Control Nodes: 2 total, 2 online
-  [PROD] CPG Usage: SSD_r5: 98.9% (1026/1038 GiB) **OVER 85%**; ...
-  [PROD] Ports: 14 total | Offline: 0:3:1, 1:3:1
-  [PROD] Hosts: 13 connected
-  [PROD] Recent alerts (1h): 0
-```
-
-**All systems** (get_system_spec_context() with no argument):
-```
-## 3PAR System Spec Context (PROD + DR + UAT)
-
-  [PROD] HQSSSCP3PAR01 | ...
-  [DR] TWDSSCP3PAR01 | ...
-  [UAT] TWDSSCP3PAR02 | ...
-```
-
-This is appended to both dashboard and alerts AI prompts automatically.
-
-## AI Prompts (prompts/)
-
-All prompts are managed by `prompt_manager.py` and stored in `prompts/*.md`.
-PROD is the primary environment — prompts use template variables filled per-system.
-
-### Template Variables
-| Variable | Description |
-|----------|-------------|
-| {system_key} | "PROD", "DR", or "UAT" |
-| {system_name} | Host name (e.g. HQSSSCP3PAR01) |
-| {host} | SSMC URL |
-| {model} | HPE_3PAR 8200 |
-| {spec_context} | System spec summary from system_spec.json |
-| {current_date} | Today's date (alerts prompt only) |
-| {prod_analysis} | PROD AI analysis summary (DR/UAT prompts only) |
-
-### Prompt Files
-- **threepar_dashboard.md**: Analyzes dashboard screenshot for capacity %,
-  compaction ratio, unprotected volumes, RMC status. Returns JSON with
-  values + severity + abnormalities.
-- **threepar_alerts.md**: Analyzes alerts page screenshot for alert counts,
-  sqlite errors, alert states. 7-day time filter enforced. Returns JSON
-  with values + severity + abnormalities.
-
-### Cross-Env Context Flow
-```
-PROD dashboard AI ─┐
-                   ├──→ prompt_manager.store_analysis("PROD", ...)
-PROD alerts  AI ───┘
-                            ↓
-                   prompt_manager.get_prod_analysis_context()
-                            ↓
-          Injected into DR/UAT prompts as {prod_analysis}
-                            ↓
-                   DR/UAT AI compares against PROD baseline
-```
-
-## Operational Commands
-
-### Run monitor once
-```
-cd /home/hermes/3par && python3 run_once.py
-```
-
-### Refresh auth session
-```
-cd /home/hermes/3par && python3 -c "import asyncio; from threepar_token_manager import ThreeParTokenManager; asyncio.run(ThreeParTokenManager().ensure_fresh_session())"
-```
-
-### Fetch system specs
-```
-cd /home/hermes/3par && python3 fetch_system_spec.py
-```
-
-### Check system spec context (for debugging prompts)
-```
-cd /home/hermes/3par && python3 -c "from prompt_manager import get_system_spec_context; print(get_system_spec_context())"
-```
-
-### Media cleanup
-cleanup_media.py at workspace root handles 3par/media/ and 3par/logs/ with 7-day retention.
-
-## Known Issues / Pitfalls
-
-1. Physical drives data unavailable via SSMC REST API — only visible in dashboard UI.
-2. SSMC session expires after 8 hours; token_manager handles auto-refresh on next run.
-3. Self-signed HTTPS certificate — all requests use verify=False.
-4. SPA render wait (15s) may need adjustment if SSMC performance changes.
+Required: THREEPAR_PASSWORD, DASHSCOPE2_API_KEY, DINGTALK_WEBHOOK_URL
+Optional: THREEPAR_USERNAME (default "opropr")

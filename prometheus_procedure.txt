@@ -1,0 +1,27 @@
+================================================================================
+PROMETHEUS MONITORING SUITE - DIRECTORY STRUCTURE
+/home/hermes/prometheus/
+================================================================================
+
+prometheus/
+├── __init__.py                  Package init, declares monitoring suite for MTR SSCP.
+├── config.py                    Centralized config: Prometheus URL, credentials, thresholds, DashScope key.
+├── prometheus_client.py         HTTP client wrapper for Prometheus /api/v1/ endpoints.
+├── alert_checker.py             Parses active alerts and classifies severity (CRITICAL/WARNING/NORMAL).
+├── target_checker.py            Checks scrape target health, flags down targets and slow scrapes.
+├── metrics_query.py             PromQL runner for predefined and custom metric queries.
+├── ai_analyzer.py               DashScope (OpenAI-compatible) AI analysis of alerts, root cause, recommendations.
+├── dingtalk_send.py             Sends alert messages to DingTalk via webhook, logs to /log/.
+├── report_generator.py          Combines alert+target+metrics+AI data into JSON report and DingTalk text.
+├── run_monitor.py               Main loop: queries Prometheus, runs AI analysis, sends DingTalk (cron entry point).
+├── run_once.py                  Single-cycle run (no loop), optional DingTalk — for manual/ad-hoc execution.
+├── test_email.py                Test script simulating offline-device email via SMTP (GRK email POC).
+├── logs/                        AI analysis text logs (prometheus_ai_analysis_YYYYMMDD_HHMMSS.txt) + DingTalk send logs.
+├── media/                       Screenshots captured during monitoring (alerts PNG, targets PNG).
+├── reports/                     Hourly JSON reports (prometheus_report_YYYYMMDD_HHMMSS.json), daily @ 04:30 via cron.
+└── tests/                       pytest test suite (715 LOC across 6 test files covering all modules).
+
+EXTERNAL FILES:
+  /home/hermes/logs/prometheus_monitor.log        Runtime log from cron execution.
+  /home/hermes/codegraph_prometheus.html           Code graph visualization.
+  /root/.hermes/scripts/prometheus_report.sh       Cron wrapper script (04:30 daily, no_agent=true).

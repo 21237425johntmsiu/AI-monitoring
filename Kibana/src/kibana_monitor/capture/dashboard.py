@@ -27,7 +27,11 @@ async def capture_single_dashboard(key, auth_data):
     async with managed_browser_with_cookies(auth_data["cookies"]) as (browser, context):
         try:
             page = await context.new_page()
-            await page.goto(cfg["url"], wait_until="networkidle", timeout=NAVIGATION_TIMEOUT)
+            await page.goto(cfg["url"], wait_until="domcontentloaded", timeout=NAVIGATION_TIMEOUT)
+            try:
+                await page.wait_for_load_state("networkidle", timeout=60000)
+            except Exception:
+                logger.warning("networkidle timeout — proceeding with render wait")
             render_wait = cfg.get("render_wait", 15)
             logger.info("  waiting %ds for render...", render_wait)
             await asyncio.sleep(render_wait)
@@ -65,7 +69,11 @@ async def capture_all_dashboards(auth_data):
             logger.info("Capturing: %s", cfg["name"])
             page = await context.new_page()
             try:
-                await page.goto(cfg["url"], wait_until="networkidle", timeout=NAVIGATION_TIMEOUT)
+                await page.goto(cfg["url"], wait_until="domcontentloaded", timeout=NAVIGATION_TIMEOUT)
+                try:
+                    await page.wait_for_load_state("networkidle", timeout=60000)
+                except Exception:
+                    logger.warning("networkidle timeout — proceeding with render wait")
                 render_wait = cfg.get("render_wait", 15)
                 logger.info("  waiting %ds for render...", render_wait)
                 await asyncio.sleep(render_wait)

@@ -17,7 +17,7 @@ DASHBOARDS = {
         "url": f"{KIBANA_HOST}/app/kibana#/dashboard/d8540070-3248-11eb-8c35-f79b32ad9029{TIME_RANGE_SUFFIX}",
         "name": "SSCP Scheduled Job Monitoring",
         "report_title": "SSCP Scheduled Job Monitor Report",
-        "render_wait": 300,
+        "render_wait": 30,
         "analysis_type": "scheduled_job",
     },
     "sscp_dashboard": {
@@ -25,7 +25,7 @@ DASHBOARDS = {
         "url": f"{KIBANA_HOST}/app/kibana#/dashboard/357c0e30-f8d0-11ea-8778-5f227723dc55{TIME_RANGE_SUFFIX}",
         "name": "SSCP Dashboard",
         "report_title": "SSCP Dashboard Report",
-        "render_wait": 300,
+        "render_wait": 30,
         "analysis_type": "app_dashboard",
     },
 }

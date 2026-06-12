@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """
-Zabbix Hourly Monitor - Automated Problem Detection and Alerting
+Zabbix Hourly Monitor — 03:00 cron job.
 
-This script:
-1. Logs into Zabbix using saved authentication cookies
-2. Captures the Zabbix dashboard screenshot
-3. Analyzes the dashboard data for abnormal situations (problem table, severity counts, problem hosts)
-4. Sends formatted alert report to DingTalk via webhook
+Captures the Zabbix Problem Dashboard screenshot, extracts DOM metrics,
+captures 4 resource charts with smart cropping, runs AI analysis,
+and sends a severity report to DingTalk.
+
+Charts captured:
+  - Host 10302 / Graph 3904
+  - Host 10303 / Graph 3903
+  - Host 10302 / Graph 3906
+  - Host 10303 / Graph 3906
 """
 
 import asyncio
@@ -21,14 +25,36 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from zabbix_auth_manager import ZabbixAuthManager
+from config import ZABBIX_HOST, MEDIA_DIR, NAVIGATION_TIMEOUT, SPA_RENDER_WAIT
 
-# Configuration
-ZABBIX_URL = "https://zabbix001.sscp.mtr.com.hk/"
-BASE_DIR = str(Path(__file__).resolve().parent.parent)
-ZABBIX_DIR = f"{BASE_DIR}/Zabbix"
-AUTH_COOKIE_FILE = f"{ZABBIX_DIR}/zabbix_auth_cookies.json"
-SCREENSHOT_DIR = f"{ZABBIX_DIR}/media"
-DINGTALK_SENDER = f"{ZABBIX_DIR}/dingtalk_sender.py"
+# Add parent dir for ai_analysis import
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from ai_analysis import analyze_charts_with_ai
+
+# Chart definitions
+CHARTS = [
+    {
+        "url": f"{ZABBIX_HOST}/charts.php?page=1&groupid=0&hostid=10302&graphid=3904&action=showgraph",
+        "name": "Host 10302 - Graph 3904",
+    },
+    {
+        "url": f"{ZABBIX_HOST}/charts.php?page=1&groupid=0&hostid=10303&graphid=3903&action=showgraph",
+        "name": "Host 10303 - Graph 3903",
+    },
+    {
+        "url": f"{ZABBIX_HOST}/charts.php?page=1&groupid=0&hostid=10302&graphid=3906&action=showgraph",
+        "name": "Host 10302 - Graph 3906",
+    },
+    {
+        "url": f"{ZABBIX_HOST}/charts.php?page=1&groupid=0&hostid=10303&graphid=3906&action=showgraph",
+        "name": "Host 10303 - Graph 3906",
+    },
+]
+
+MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+
+# DingTalk sender path
+DINGTALK_SENDER = str(Path(__file__).parent / "dingtalk_sender.py")
 
 # Thresholds for anomaly detection
 THRESHOLDS = {
@@ -45,8 +71,31 @@ async def load_or_refresh_auth():
         return await manager.ensure_fresh_auth()
     except Exception as e:
         print(f"Error: {e}")
-        print(f"Please ensure Zabbix authentication cookies are available (run auth refresh service)")
+        print("Please ensure Zabbix authentication cookies are available (run auth refresh service)")
         sys.exit(1)
+
+
+async def _get_chart_clip(page):
+    """Find the chart bounding box via DOM for smart cropping."""
+    bbox = await page.evaluate("""() => {
+        // Find the chart image
+        const img = document.querySelector('img[src*="chart"]');
+        if (img) {
+            const r = img.getBoundingClientRect();
+            // Walk up to find the container that includes the title
+            let container = img.closest('table, div.center');
+            if (container) {
+                const cr = container.getBoundingClientRect();
+                return {x: Math.max(0, cr.x), y: Math.max(0, cr.y),
+                        width: cr.width, height: cr.height};
+            }
+            // Fallback: image + title area only (no nav bar)
+            return {x: Math.max(0, r.x), y: Math.max(0, r.y - 25),
+                    width: r.width, height: r.height + 25};
+        }
+        return null;
+    }""")
+    return bbox if bbox and bbox.get("width", 0) > 50 else None
 
 
 async def analyze_dashboard_data(page):
@@ -189,90 +238,7 @@ async def analyze_dashboard_data(page):
     return analysis
 
 
-async def capture_and_analyze():
-    """Main function to capture screenshot and analyze dashboard"""
-
-    print("=" * 60)
-    print("ZABBIX DASHBOARD HOURLY MONITORING TASK")
-    print("=" * 60)
-
-    # Load credentials (refresh auth if needed)
-    auth_data = await load_or_refresh_auth()
-
-    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
-        context = await browser.new_context(
-            ignore_https_errors=True,
-            viewport={'width': 1920, 'height': 1080}
-        )
-
-        # Restore authentication
-        await context.add_cookies(auth_data['cookies'])
-        page = await context.new_page()
-
-        try:
-            print("\n[1/5] Loading Zabbix dashboard...")
-            await page.goto(f"{ZABBIX_URL}zabbix.php?action=dashboard.view&ddreset=1", wait_until='networkidle', timeout=120000)
-            await asyncio.sleep(5)
-
-            print("[2/5] Capturing screenshot...")
-            os.makedirs(SCREENSHOT_DIR, exist_ok=True)
-            screenshot_path = f"{SCREENSHOT_DIR}/zabbix_monitor_{timestamp}.png"
-            await page.screenshot(path=screenshot_path, full_page=True)
-            print(f"Saved: {os.path.basename(screenshot_path)}")
-
-            print("[3/5] Analyzing dashboard data...")
-            analysis = await analyze_dashboard_data(page)
-
-            print("[4/5] Generating alert report...")
-            report = generate_alert_report(timestamp, analysis, screenshot_path)
-
-            # Save analysis to /log
-            try:
-                save_zabbix_analysis(report, analysis)
-            except Exception as e:
-                print(f"  Warning: Failed to save analysis: {e}")
-
-            # Save report locally
-            report_file = f"{SCREENSHOT_DIR}/zabbix_monitor_report_{timestamp}.json"
-            with open(report_file, 'w') as f:
-                json.dump(report, f, indent=2, ensure_ascii=False)
-            print(f"Report saved: {os.path.basename(report_file)}")
-
-            print("[5/5] Sending alert to DingTalk...")
-            send_dingtalk_alert(report, screenshot_path)
-
-            print("\n" + "=" * 60)
-            print("MONITORING COMPLETE")
-            print("=" * 60)
-
-            return {
-                "status": "COMPLETED",
-                "severity": analysis["severity"],
-                "abnormalities_count": len(analysis["abnormalities"]),
-                "report_file": report_file,
-                "screenshot": screenshot_path
-            }
-
-        except Exception as e:
-            print(f"\nERROR: {e}")
-            error_report = {
-                "timestamp": datetime.datetime.now().isoformat(),
-                "status": "ERROR",
-                "error": str(e),
-                "severity": "SYSTEM_ERROR"
-            }
-            os.makedirs(SCREENSHOT_DIR, exist_ok=True)
-            with open(f"{SCREENSHOT_DIR}/zabbix_error_{timestamp}.json", 'w') as f:
-                json.dump(error_report, f)
-            raise
-        finally:
-            await browser.close()
-
-
-def generate_alert_report(timestamp, analysis, screenshot_path):
+def generate_alert_report(timestamp, analysis, screenshot_path, chart_results, ai_notes=None):
     """Generate formatted alert report"""
 
     severity_emoji = {
@@ -294,6 +260,9 @@ def generate_alert_report(timestamp, analysis, screenshot_path):
 
         "abnormalities": analysis.get("abnormalities", []),
         "abnormality_messages": [a["message"] for a in analysis.get("abnormalities", [])],
+
+        "chart_results": chart_results,
+        "ai_notes": ai_notes,
 
         "analysis_details": analysis.get("details", []),
         "errors": analysis.get("error", None),
@@ -327,7 +296,7 @@ def send_dingtalk_alert(report, screenshot_path):
     return result
 
 
-def save_zabbix_analysis(report, analysis):
+def save_zabbix_analysis(report, analysis, chart_results, ai_notes=None):
     """Save Zabbix analysis responses to project logs/ directory."""
     log_dir = Path(__file__).parent / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -369,11 +338,178 @@ def save_zabbix_analysis(report, analysis):
             lines.append(f"  {d}")
         lines.append("")
 
+    # Chart Results
+    if chart_results:
+        lines.append("\nChart Results:")
+        for r in chart_results:
+            status = "ERROR" if r.get("error") else "OK"
+            lines.append(f"  {r.get('chart', 'Unknown')}: {status}")
+            if r.get("path"):
+                lines.append(f"    Screenshot: {os.path.basename(r['path'])}")
+            if r.get("error"):
+                lines.append(f"    Error: {r['error']}")
+        lines.append("")
+
+    # AI Analysis
+    if ai_notes:
+        lines.append("\nAI Analysis:")
+        if isinstance(ai_notes, str):
+            for line in ai_notes.strip().split("\n"):
+                lines.append(f"  {line}")
+        else:
+            for key, val in ai_notes.items():
+                lines.append(f"  {key}: {val}")
+        lines.append("")
+
     with open(log_file, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
     print(f"Analysis saved to {log_file}")
     return str(log_file)
+
+
+async def capture_and_analyze():
+    """Main function to capture dashboard, charts, analyze, and report."""
+
+    print("=" * 60)
+    print("ZABBIX DASHBOARD HOURLY MONITORING TASK")
+    print("=" * 60)
+
+    # Load credentials (refresh auth if needed)
+    auth_data = await load_or_refresh_auth()
+
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    all_screenshots = []  # (label, path) for AI analysis
+    chart_results = []
+    ai_notes = None
+
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        context = await browser.new_context(
+            ignore_https_errors=True,
+            viewport={'width': 1920, 'height': 1080}
+        )
+
+        # Restore authentication
+        await context.add_cookies(auth_data['cookies'])
+
+        try:
+            # --- Step 1: Dashboard capture ---
+            print("\n[1/6] Loading Zabbix dashboard...")
+            page = await context.new_page()
+            await page.goto(
+                f"{ZABBIX_HOST}/zabbix.php?action=dashboard.view&ddreset=1",
+                wait_until='networkidle', timeout=120000
+            )
+            await asyncio.sleep(5)
+
+            print("[2/6] Capturing dashboard screenshot...")
+            os.makedirs(MEDIA_DIR, exist_ok=True)
+            screenshot_path = str(MEDIA_DIR / f"zabbix_monitor_{timestamp}.png")
+            await page.screenshot(path=screenshot_path, full_page=True)
+            print(f"Saved: {os.path.basename(screenshot_path)}")
+            all_screenshots.append(("Zabbix Problem Dashboard", screenshot_path))
+
+            print("[3/6] Analyzing dashboard data (DOM)...")
+            analysis = await analyze_dashboard_data(page)
+            await page.close()
+
+            # --- Step 2: Chart capture ---
+            print(f"\n[4/6] Capturing {len(CHARTS)} resource charts...")
+            for chart in CHARTS:
+                chart_page = await context.new_page()
+                try:
+                    print(f"  - Loading {chart['name']}...")
+                    await chart_page.goto(
+                        chart["url"],
+                        wait_until="networkidle",
+                        timeout=NAVIGATION_TIMEOUT,
+                    )
+                    await asyncio.sleep(SPA_RENDER_WAIT)
+
+                    chart_ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                    safe_name = chart["name"].replace(" ", "_").replace("-", "_")
+                    chart_path = str(MEDIA_DIR / f"chart_{safe_name}_{chart_ts}.png")
+
+                    # Smart crop
+                    clip = await _get_chart_clip(chart_page)
+                    if clip:
+                        await chart_page.screenshot(path=chart_path, clip=clip)
+                        print(f"    Saved (cropped): {os.path.basename(chart_path)} [{clip['width']}x{clip['height']}]")
+                    else:
+                        await chart_page.screenshot(path=chart_path, full_page=True)
+                        print(f"    Saved (full page): {os.path.basename(chart_path)}")
+
+                    all_screenshots.append((chart["name"], chart_path))
+                    chart_results.append({"chart": chart["name"], "path": chart_path})
+                except Exception as e:
+                    print(f"    ERROR: {e}")
+                    chart_results.append({"chart": chart["name"], "error": str(e)})
+                finally:
+                    await chart_page.close()
+
+            # --- Step 3: AI analysis ---
+            print("\n[5/6] Running AI analysis on dashboard + charts...")
+            valid_screenshots = [(label, path) for label, path in all_screenshots if os.path.exists(path)]
+            if valid_screenshots:
+                try:
+                    ai_result = analyze_charts_with_ai(valid_screenshots)
+                    ai_notes = ai_result.get("text", None)
+                    if ai_notes:
+                        print("  AI analysis complete.")
+                    else:
+                        print("  AI returned no text output.")
+                except Exception as e:
+                    print(f"  AI analysis failed: {e}")
+                    ai_notes = f"AI analysis error: {e}"
+            else:
+                print("  No valid screenshots for AI analysis.")
+
+        except Exception as e:
+            print(f"\nERROR: {e}")
+            analysis = {
+                "severity": "SYSTEM_ERROR",
+                "metrics": {},
+                "abnormalities": [],
+                "details": [f"Capture error: {e}"],
+                "error": str(e),
+            }
+            raise
+        finally:
+            await browser.close()
+
+    # --- Step 4: Report & DingTalk ---
+    print("\n[6/6] Generating report and sending DingTalk alert...")
+    report = generate_alert_report(timestamp, analysis, screenshot_path, chart_results, ai_notes)
+
+    # Save analysis to logs/
+    try:
+        save_zabbix_analysis(report, analysis, chart_results, ai_notes)
+    except Exception as e:
+        print(f"  Warning: Failed to save analysis: {e}")
+
+    # Save report locally
+    report_file = str(MEDIA_DIR / f"zabbix_monitor_report_{timestamp}.json")
+    with open(report_file, 'w') as f:
+        json.dump(report, f, indent=2, ensure_ascii=False)
+    print(f"Report saved: {os.path.basename(report_file)}")
+
+    send_dingtalk_alert(report, screenshot_path)
+
+    print("\n" + "=" * 60)
+    print("MONITORING COMPLETE")
+    print("=" * 60)
+
+    return {
+        "status": "COMPLETED",
+        "severity": analysis["severity"],
+        "abnormalities_count": len(analysis["abnormalities"]),
+        "charts_captured": sum(1 for r in chart_results if "path" in r),
+        "charts_failed": sum(1 for r in chart_results if "error" in r),
+        "report_file": report_file,
+        "screenshot": screenshot_path
+    }
 
 
 if __name__ == "__main__":

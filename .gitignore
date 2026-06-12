@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime logs and media (generated daily by cron)
+logs/
+media/
+*.png
+
+# DingTalk send history
+ding_send_*.txt
+
+# Auth/session tokens (secrets)
+*_auth_cookies.json
+*_auth_tokens.json
+*_session.json
+*_session_dr.json
+*_session_uat.json
+*_token_manager.py
+
+# OS
+.DS_Store
+*.swp
+
+# Qwen IDE cache
+.qwen/
+
+# Codegraph outputs (too large for GitHub)
+codegraph_*.html
+
+# Misc generated
+hk_secondhand_laptop_analysis_*.md
+workflow.jpg

@@ -1,0 +1,220 @@
+================================================================================
+PROMETHEUS MONITORING SUITE - DETAILED DIRECTORY STRUCTURE
+/home/hermes/prometheus/
+================================================================================
+
+OVERVIEW:
+  Automated monitoring of Kubernetes cluster via Prometheus HTTP API.
+  Queries alerts, targets, and 14 predefined PromQL metrics, sends data to
+  DashScope AI (qwen3.5-flash) for Chinese-language analysis, generates JSON
+  reports, and sends DingTalk alerts. Cron at 04:30 daily.
+
+FLOW:
+  PrometheusClient -> get_alerts() + get_targets() + query_predefined_metrics()
+  -> analyze_alerts() (AI or rule-based fallback) -> generate_report()
+  -> format_dingtalk_message() -> send_dingtalk_alert()
+
+================================================================================
+PYTHON SOURCE FILES
+================================================================================
+
+__init__.py (1 line)
+  Package init: "Prometheus monitoring suite for MTR SSCP environment."
+
+config.py (30 lines)
+  Centralized configuration: Prometheus URL, credentials, thresholds, DashScope key.
+  PROMETHEUS_HOST = "https://prometheus001.sscp.mtr.com.hk"
+  PROMETHEUS_API  = "{PROMETHEUS_HOST}/api/v1/"
+  THRESHOLDS: critical_alerts:1, warning_alerts:3, down_targets:1, scrape_duration_seconds:30
+  VERIFY_SSL: False, CONNECT_TIMEOUT: 10, READ_TIMEOUT: 30
+  ENV VARS: PROMETHEUS_USERNAME, PROMETHEUS_PASSWORD, DASHSCOPE_API_KEY
+
+prometheus_client.py (98 lines)
+  HTTP client wrapper for Prometheus /api/v1/ endpoints using requests.Session.
+  Class PrometheusAPIError(Exception): raised on API error with status_code + response
+  Class PrometheusClient:
+    __init__(base_url, verify_ssl) -> creates session
+    _request(endpoint, params, max_retries=1) -> GET with retry on 5xx
+    get_alerts(state=None) -> GET /api/v1/alerts
+    get_rules(rule_type=None) -> GET /api/v1/rules
+    query_instant(promql, time=None) -> GET /api/v1/query
+    query_range(promql, start, end, step="60s") -> GET /api/v1/query_range
+    get_targets(state=None) -> GET /api/v1/targets
+    get_targets_metadata() -> GET /api/v1/targets/metadata
+  External: Prometheus HTTP API (basic auth via env vars)
+
+alert_checker.py (87 lines)
+  Parses Prometheus alerts and classifies overall severity.
+  Functions:
+    classify_severity(alerts) -> "CRITICAL"/"WARNING"/"NORMAL"
+      Checks labels.severity field: critical->CRITICAL, warning->WARNING
+    check_alerts(alerts_response) -> AlertReport dict:
+      timestamp, active_alerts (list), total_active, by_severity {critical,warning,none},
+      severity. Each alert has: name, state, severity, instance, job, namespace, pod,
+      node, value, active_since, summary, description, message, runbook_url, labels
+
+target_checker.py (54 lines)
+  Monitors Prometheus scrape target health.
+  Functions:
+    check_targets(targets_response) -> TargetReport dict:
+      total_targets, healthy_targets, unhealthy_targets,
+      down_targets (list: job, instance, health, last_error, last_scrape, scrape_duration),
+      slow_scrapes (list: job, instance, scrape_duration > 30s threshold)
+
+metrics_query.py (116 lines)
+  PromQL query runner with 14 predefined queries for K8s monitoring.
+  Functions:
+    parse_query_result(response) -> list of metric dicts (handles vector + matrix)
+    run_custom_query(client, promql) -> instant query results
+    run_range_query(client, promql, hours=1, step="60s") -> range query results
+    query_predefined_metrics(client) -> dict mapping name to results
+      14 queries: istio_cpu_usage, istio_memory_usage, kafka_cpu_usage,
+      kafka_memory_usage, etcd_grpc_latency, etcd_http_latency,
+      etcd_commit_duration, etcd_fsync_duration, etcd_leader_changes,
+      kube_api_health, kube_controller_health, kube_scheduler_health,
+      kubelet_health, up
+
+ai_analyzer.py (210 lines)
+  DashScope AI analysis via OpenAI-compatible API with rule-based fallback.
+  Functions:
+    call_ai(prompt) -> AI response text (model: qwen3.5-flash)
+    build_prompt(alert_report, target_report, metrics) -> formatted prompt
+      Requests JSON output: {summary, severity, risk_level, root_cause, recommendations}
+    parse_ai_response(text) -> parsed dict (extracts JSON from surrounding text)
+    rule_based_fallback(alert_report, target_report) -> analysis dict
+      Logic: CRITICAL/down>0->CRITICAL, WARNING/active>3->HIGH, active>0->MEDIUM, else->LOW
+    analyze_alerts(alert_report, target_report, metrics) -> main entry point
+      Returns: {summary, severity, root_cause, recommendations, risk_level,
+      affected_services, source("ai"/"fallback")}
+  External: DashScope API (DASHSCOPE2_API_KEY env var)
+
+dingtalk_send.py (102 lines)
+  DingTalk webhook sender with log persistence.
+  Functions:
+    _write_log(content) -> saves to /log/ding_send_{MM}_{DD}_{HH}.txt
+    send_via_webhook(message, at_all, at_mobiles) -> POST text msgtype
+    send_via_webhook_markdown(title, text, at_all, at_mobiles) -> POST markdown msgtype
+    send_dingtalk_alert(message, at_mobiles) -> single entry point for monitors
+    CLI: --message, --title
+  OAuth functions (DISABLED): get_oauth_token, upload_file_to_dingtalk,
+    send_via_robot_api, send_file_via_robot_api, send_alert_with_oauth
+  External: DingTalk Webhook API (DINGTALK_WEBHOOK_URL env var)
+
+report_generator.py (208 lines)
+  Combines all monitoring data into structured reports and DingTalk messages.
+  Functions:
+    generate_report(alert_report, target_report, metrics, ai_analysis) -> report dict
+      Keys: timestamp, severity, active_alerts_count, down_targets_count,
+      ai_summary, ai_risk_level, ai_root_cause, ai_recommendations,
+      alert_details, target_details, alert_by_severity, metrics_summary
+    _format_active_since(iso_str) -> human-readable "MM-DD HH:MM" duration
+    format_dingtalk_message(report) -> markdown message (emoji+severity header,
+      alerts summary, active alerts with location/value/since/runbook,
+      down targets, AI analysis, footer)
+    format_dingtalk_text_message(report) -> plain text fallback (strips markdown)
+    save_dingtalk_message(message) -> logs/ding_send_{HH}.txt
+    save_report_json(report) -> reports/prometheus_report_YYYYMMDD_HHMMSS.json
+
+run_monitor.py (236 lines)
+  Main continuous monitoring loop with configurable intervals. Cron entry point.
+  Functions:
+    send_dingtalk(message, at_mobiles) -> delegates to send_dingtalk_alert()
+    wait_until_next_quarter_5min() -> sleeps to next 4-min boundary (XX:00,04,08...)
+    wait_until_next_quarter_15min() -> sleeps to next quarter hour
+    wait_until_next_quarter_1hour() -> sleeps to next :30
+    wait_until_next_5min_boundary() [ASYNC] -> sleeps to next 5-min boundary
+    run_monitor_cycle(at_mobiles) [ASYNC] -> full cycle:
+      [1/6] Connect [2/6] Alerts [3/6] Metrics [4/6] Targets
+      [5/6] AI analysis [6/6] Report + DingTalk
+      Message: "[04:30] Check the K8s Status via Prometheus — Severity: {sev}"
+    main(cycles, mode, interval, at_mobiles) -> orchestrator
+  CLI: --cycles, --mode(once|continuous), --interval(5min|15min|1hour),
+       --at-mobiles, --at-john
+
+run_once.py (165 lines)
+  Single monitoring cycle, no loop. For manual/ad-hoc execution.
+  Functions:
+    save_ai_responses(ai_analysis, alert_report, target_report, metrics)
+      -> logs/prometheus_ai_analysis_YYYYMMDD_HHMMSS.txt
+    run_once(send_dingtalk, at_mobiles) [ASYNC] -> 4-step cycle:
+      [1/4] Alerts [2/4] Targets [3/4] Metrics [4/4] AI analysis
+      Saves targets_data.json to reports/
+  CLI: --dingtalk, --at-mobiles, --at-john. Exit 0/1.
+
+test_email.py (149 lines)
+  Standalone SMTP email test script (GRK offline device alert POC).
+  SMTP_CONFIG: host=smtpdm-ap-southeast-1.aliyun.com:80
+  Functions:
+    format_alert_html(alert_devices, cutoff_time) -> HTML email body
+    send_test_email() -> sends via SMTP with STARTTLS
+  NOTE: References undefined ALERT_DEVICES variable (would fail at runtime).
+        Not part of main monitoring pipeline.
+
+================================================================================
+TEST SUITE (tests/)
+================================================================================
+
+tests/test_prometheus_client.py (207 lines)
+  Tests: get_alerts, get_alerts_with_state_filter, get_rules, query_instant (vector),
+  query_range (matrix), get_targets, get_targets_metadata, api_error, connection_error
+  Uses: responses library (@responses.activate)
+
+tests/test_alert_checker.py (82 lines)
+  Tests: classify_severity_critical/warning/normal_watchdog/normal_no_alerts,
+  check_alerts_parses_active_alerts, check_alerts_empty
+
+tests/test_target_checker.py (136 lines)
+  Tests: identifies_down_targets, identifies_slow_scrapes, all_healthy, empty,
+  down_and_slow_combined
+
+tests/test_metrics_query.py (94 lines)
+  Tests: parse_query_result_vector/matrix/empty, run_custom_query, run_range_query,
+  query_predefined_metrics_runs_all
+
+tests/test_ai_analyzer.py (119 lines)
+  Tests: build_prompt_contains_alert_data, parse_ai_response_valid/no_json/partial,
+  rule_based_fallback, analyze_alerts_calls_dashscope, analyze_alerts_fallback
+  NOTE: Patches "call_dashscope" but actual function is "call_ai" — may fail
+
+tests/test_report_generator.py (77 lines)
+  Tests: generate_report_combines_all_sources, format_dingtalk_message_creates_formatted,
+  format_dingtalk_message_normal
+  NOTE: Asserts "[CRITICAL]" but format uses emoji markdown — likely outdated
+
+================================================================================
+DATA DIRECTORIES
+================================================================================
+
+reports/ -- Hourly JSON monitoring reports
+  Pattern: prometheus_report_YYYYMMDD_HHMMSS.json
+  Also: targets_data.json (target state dump from run_once)
+  Sample structure: {timestamp, severity:"CRITICAL", active_alerts_count:11,
+    down_targets_count:4, ai_summary(Chinese), ai_root_cause(Chinese),
+    ai_recommendations[], alert_details[], target_details[],
+    alert_by_severity:{critical:3,warning:7,none:1},
+    metrics_summary:{istio_cpu_usage:4,etcd_commit_duration:3,...,up:132}}
+
+logs/ -- AI analysis + DingTalk send logs
+  Pattern: prometheus_ai_analysis_YYYYMMDD_HHMMSS.txt
+  Pattern: ding_send_{HH}.txt (hourly DingTalk message logs)
+  Content: severity, risk level, source, AI summary, root cause, recommendations,
+    offline targets list
+
+media/ -- Legacy screenshots (2 PNGs from 2026-05-14)
+  prometheus_alerts_20260514_151044.png
+  prometheus_targets_20260514_151101.png
+
+================================================================================
+EXTERNAL FILES
+================================================================================
+
+/root/.hermes/scripts/prometheus_report.sh   Cron wrapper (04:30 daily, no_agent=true)
+/home/hermes/logs/prometheus_monitor.log      Runtime log
+/home/hermes/codegraph_prometheus.html        Code graph visualization
+
+================================================================================
+ENVIRONMENT VARIABLES
+================================================================================
+
+Required: PROMETHEUS_USERNAME, PROMETHEUS_PASSWORD, DASHSCOPE2_API_KEY, DINGTALK_WEBHOOK_URL
+Optional: DASHSCOPE_API_KEY (fallback)
