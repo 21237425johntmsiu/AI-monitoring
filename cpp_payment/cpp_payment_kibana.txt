@@ -1,0 +1,189 @@
+═══════════════════════════════════════════════════════════
+ SSCP CPP Payment — Kibana Query Reference
+═══════════════════════════════════════════════════════════
+
+Kibana URL:
+  https://kibana001.sscp.mtr.com.hk/app/kibana#/discover
+
+Index Pattern: filebeat* (id: 6b1af990-afdb-11ea-8e16-910f9eb69a2e)
+Time Range:    右上角时间选择器, 建议 "Last 24 hours" 或自定义
+Language:      KQL (Kibana Query Language)
+
+═══════════════════════════════════════════════════════════
+ 1. 核心支付流程查询
+═══════════════════════════════════════════════════════════
+
+--- 所有支付回调 (receivePayResult)
+message:"pay/receivePayResult"
+
+--- 所有发起支付请求 (orderPay)
+message:"mep/pay/orderPay"
+
+--- 支付成功
+message:"pay/receivePayResult" and message:"\"status\":\"COMPLETED\""
+
+--- 支付拒绝
+message:"pay/receivePayResult" and message:"\"status\":\"REJECTED\""
+
+--- 顶层状态 OPEN (支付未最终完成)
+message:"pay/receivePayResult" and message:"\"status\":\"OPEN\""
+
+--- 真正卡住: 只有OPEN没有COMPLETED
+message:"pay/receivePayResult" and message:"\"statusResult\":\"OPEN\"" and not message:"\"statusResult\":\"COMPLETED\""
+
+--- 只有 REQUEST(seq#1) 且未收到回调
+message:"pay/receivePayResult" and message:"\"actionSequenceNo\":\"1\"" and message:"\"statusResult\":\"OPEN\"" and not message:"\"actionSequenceNo\":\"2\""
+
+═══════════════════════════════════════════════════════════
+ 2. 支付错误码查询
+═══════════════════════════════════════════════════════════
+
+--- 12005124 (渠道中间错误, 非最终失败)
+message:"pay/receivePayResult" and message:"12005124"
+
+--- 00000901 (UNKNOWN_EXCEPTION, 网关级错误)
+message:"pay/receivePayResult" and message:"00000901"
+
+--- EOD LIMIT REACHED (日终截止, 交易被拒绝)
+message:"EOD LIMIT REACHED"
+
+--- 所有支付错误汇总 (一次查三个码)
+message:"pay/receivePayResult" and (message:"12005124" or message:"00000901" or message:"EOD LIMIT REACHED")
+
+═══════════════════════════════════════════════════════════
+ 3. 按支付方式过滤
+═══════════════════════════════════════════════════════════
+
+--- Octopus QR (idType=2160, 占~90%)
+message:"receivePayResult" and message:"\"idType\":\"2160\""
+
+--- Alipay HK (idType=2088)
+message:"receivePayResult" and message:"\"idType\":\"2088\""
+
+--- 其他 idType
+message:"receivePayResult" and message:"\"idType\":\"6400\""
+
+═══════════════════════════════════════════════════════════
+ 4. 补偿任务查询
+═══════════════════════════════════════════════════════════
+
+--- 所有补偿任务
+message:"compensateTask"
+
+--- 支付类补偿 (bizType=02)
+message:"compensateTask" and message:"\"bizType\": \"02\""
+
+--- 补偿任务已结束
+message:"compensateTask" and message:"is final state"
+
+--- 补偿任务更新异常
+message:"CompensateTaskUpdateException"
+
+═══════════════════════════════════════════════════════════
+ 5. 管理后台查询
+═══════════════════════════════════════════════════════════
+
+--- payOrderList 请求 (管理员查支付订单列表)
+message:"pay/payOrderList"
+
+--- Pending 支付查询 (payResult=P)
+message:"pay/payOrderList" and message:"payResult"
+
+--- MEP Transaction fallback (事务补偿)
+message:"MEP transaction fallback"
+
+--- MEP transaction 端点
+message:"mep/transaction"
+
+═══════════════════════════════════════════════════════════
+ 6. 服务级错误日志
+═══════════════════════════════════════════════════════════
+
+--- sscp-payment ERROR
+kubernetes.container.name:"sscp-payment" and level:"ERROR"
+
+--- sscp-payment WARN
+kubernetes.container.name:"sscp-payment" and level:"WARN"
+
+--- sscp-payment ERROR (排除噪音: GET方法不支持)
+kubernetes.container.name:"sscp-payment" and level:"ERROR" and not message:"not supported"
+
+--- sscp-transaction ERROR
+kubernetes.container.name:"sscp-transaction" and level:"ERROR"
+
+--- sscp-transaction 所有日志
+kubernetes.container.name:"sscp-transaction"
+
+═══════════════════════════════════════════════════════════
+ 7. 特定交易追踪
+═══════════════════════════════════════════════════════════
+
+--- 按 referenceId 查完整支付历史
+message:"CPP2178128024040076718"
+
+--- 按 orderNo 查
+message:"2026061216040001003691419700047"
+
+--- 按 traceId 查完整链路
+message:"具体traceId值"
+
+--- 按 customerServiceToken 查用户所有支付
+message:"2160220141441707"
+
+═══════════════════════════════════════════════════════════
+ 8. Kibana Discover 操作提示
+═══════════════════════════════════════════════════════════
+
+左侧面板常用字段:
+  kubernetes.container.name  → 按服务过滤
+  kubernetes.pod.name        → 按 Pod 过滤
+  level                      → ERROR / WARN / INFO
+  bizType                    → HTTP_REQUEST / SCHEDULE_ALERT
+  message                    → 日志正文
+
+时间范围:
+  右上角时间选择器 → "Last 1 hour" / "Last 24 hours" / 自定义
+  今日(HKT)对应 UTC: from = 前一天 16:00:00Z
+
+列显示:
+  默认显示 _source (完整JSON)
+  可在左侧 "Available fields" 添加特定列:
+    @timestamp, level, kubernetes.container.name, message
+
+保存查询:
+  输入查询 → 右上角 "Save" → 命名 (如 "Payment Pending Monitor")
+  下次 "Open" 加载
+
+可视化:
+  Discover → "Visualize" → Date Histogram
+  X轴 = @timestamp, 间隔 = 1h
+  可直观看到 12005124 等错误的趋势
+
+═══════════════════════════════════════════════════════════
+ 9. 已知错误码速查表
+═══════════════════════════════════════════════════════════
+
+  错误码       含义                        严重程度
+  ──────────────────────────────────────────────────
+  12005124     渠道中间错误/超时            中 (通常后续会COMPLETED)
+  00000901     UNKNOWN_EXCEPTION 网关异常   高 (支付请求未成功发起)
+  EOD LIMIT    日终截止, 交易被拒绝         高 (最终REJECTED)
+
+  正常补偿机制:
+  • 12005124 → compensateTask 轮询 → 最终 COMPLETED (正常)
+  • 00000901 → 可能直接失败, 需人工介入
+  • EOD LIMIT → 交易正式 REJECTED, 乘客未被扣款
+
+═══════════════════════════════════════════════════════════
+ 10. 常用 Dashboard
+═══════════════════════════════════════════════════════════
+
+  SSCP Scheduled Job Monitoring:
+    https://kibana001.sscp.mtr.com.hk/app/kibana#/dashboard/d8540070-3248-11eb-8c35-f79b32ad9029
+
+  SSCP Dashboard:
+    https://kibana001.sscp.mtr.com.hk/app/kibana#/dashboard/357c0e30-f8d0-11ea-8778-5f227723dc55
+
+═══════════════════════════════════════════════════════════
+ Updated: 2026-06-15
+═══════════════════════════════════════════════════════════

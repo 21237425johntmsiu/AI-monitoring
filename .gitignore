@@ -32,3 +32,6 @@ codegraph_*.html
 # Misc generated
 hk_secondhand_laptop_analysis_*.md
 workflow.jpg
+
+# Prometheus daily reports
+prometheus/reports/prometheus_report_*.json

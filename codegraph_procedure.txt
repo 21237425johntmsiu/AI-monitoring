@@ -1,0 +1,125 @@
+# CodeGraph Installation & Usage Procedure
+# =========================================
+# Last updated: 2026-06-02
+
+## Overview
+CodeGraph (v1.2.0) generates interactive D3.js HTML dependency graphs from Python source code.
+It visualizes imports, function calls, class relationships, and module dependencies.
+
+## Installation
+
+### Step 1: Install via pip
+    pip install codegraph -i https://mirrors.aliyun.com/pypi/simple/
+
+    Note: Use the Aliyun mirror if default PyPI is slow or blocked.
+
+### Step 2: Verify installation
+    codegraph --version
+    # Expected output: codegraph 1.2.0
+
+## Usage
+
+### Basic command
+    codegraph <path> -o <output.html>
+
+### Recommended: Specify individual files (avoid parser bug)
+    codegraph file1.py file2.py file3.py -o output.html
+
+    IMPORTANT: Always prefer specifying individual .py files over directories.
+    See "Known Issues" below for details.
+
+### Example: Generate graph for a module
+    cd /home/hermes
+    codegraph Grafana/ai_analysis.py Grafana/config.py Grafana/dingtalk_sender.py \
+              Grafana/grafana_auth_manager.py Grafana/prompt_manager.py Grafana/run_once.py \
+              -o codegraph_grafana.html
+
+### Example: Generate graph for root-level scripts
+    codegraph cleanup_media.py daemon_runner.py -o codegraph_root.html
+
+## Project Structure (as of 2026-06-02)
+
+    /home/hermes/
+    ├── 3par/            (8 .py files)  -> codegraph_3par.html
+    ├── email_sender/    (6 .py files)  -> codegraph_email_sender.html
+    ├── Grafana/         (6 .py files)  -> codegraph_grafana.html
+    ├── Kibana/          (10 .py files) -> codegraph_kibana.html
+    ├── prometheus/      (10 .py files) -> codegraph_prometheus.html
+    ├── sscp/            (8 .py files)  -> codegraph_sscp.html
+    ├── Zabbix/          (9 core files) -> codegraph_zabbix.html
+    ├── cleanup_media.py  \
+    ├── daemon_runner.py   -> codegraph_root.html
+    └── ...
+
+## Known Issues & Workarounds
+
+### Bug: Parser crashes on `async def` at module level
+    Error:
+      AttributeError: 'NoneType' object has no attribute 'file'
+      File: /root/python12/lib/python3.12/site-packages/codegraph/parser.py, line 74, in _nest_function
+
+    Cause:
+      The codegraph parser does not handle async functions defined at module
+      level (not inside a class). The internal `ob` variable is None when the
+      parser tries to nest the function.
+
+    Workaround:
+      Instead of passing entire directories to codegraph, enumerate and pass
+      individual .py files as arguments. This avoids the problematic code path
+      in most cases.
+
+      BAD  (crashes):  codegraph /home/hermes/Grafana -o graph.html
+      GOOD (works):    codegraph Grafana/ai_analysis.py Grafana/config.py ... -o graph.html
+
+    Note: If passing individual files still triggers the bug, exclude the file
+    containing the problematic `async def` from the argument list.
+
+### Zabbix module: too many files
+    The Zabbix directory contains 33 .py files. To keep the graph readable,
+    select only the core files (9 files) rather than all of them.
+
+## Viewing the output
+    Open the generated .html file in any modern browser:
+      firefox codegraph_grafana.html
+      google-chrome codegraph_grafana.html
+
+    The graph is interactive:
+      - Click nodes to highlight dependencies
+      - Drag nodes to rearrange layout
+      - Zoom and pan with mouse wheel / drag
+      - Hover over nodes for details
+
+## Quick reference: regenerate all graphs
+    cd /home/hermes
+
+    # email_sender
+    codegraph email_sender/*.py -o codegraph_email_sender.html
+
+    # Grafana
+    codegraph Grafana/ai_analysis.py Grafana/config.py Grafana/dingtalk_sender.py \
+              Grafana/grafana_auth_manager.py Grafana/prompt_manager.py Grafana/run_once.py \
+              -o codegraph_grafana.html
+
+    # Kibana
+    codegraph Kibana/*.py -o codegraph_kibana.html
+
+    # 3par
+    codegraph 3par/*.py -o codegraph_3par.html
+
+    # sscp
+    codegraph sscp/*.py -o codegraph_sscp.html
+
+    # prometheus
+    codegraph prometheus/*.py -o codegraph_prometheus.html
+
+    # Zabbix (core files only)
+    codegraph Zabbix/ai_analysis.py Zabbix/config.py Zabbix/dingtalk_sender.py \
+              Zabbix/grafana_auth_manager.py Zabbix/prompt_manager.py Zabbix/run_once.py \
+              Zabbix/run_loop.py Zabbix/zabbix_api.py Zabbix/zabbix_session.py \
+              -o codegraph_zabbix.html
+
+    # root scripts
+    codegraph cleanup_media.py daemon_runner.py -o codegraph_root.html
+
+## Uninstall
+    pip uninstall codegraph

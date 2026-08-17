@@ -1,6 +1,6 @@
 ======================================================================
 [PROD] HQSSSCP3PAR01  (https://10.252.224.67:8443)
-Fetch Time: 2026-06-12 06:00:43 CST
+Fetch Time: 2026-08-17 06:00:31 CST
 ======================================================================
   name                : HQSSSCP3PAR01
   systemWWN           : 2FF70002AC02298A
@@ -9,7 +9,7 @@ Fetch Time: 2026-06-12 06:00:43 CST
   state               : Normal
 
   Control Nodes: 2 total, 2 online
-    7CE848P14U-0: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-30T02:54:14.000+0800', 'localizedDateTime': 'Apr 30, 2026 2:54:14 AM HKT'}
+    7CE848P14U-0: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-30T02:52:23.000+0800', 'localizedDateTime': 'Apr 30, 2026 2:52:23 AM HKT'}
     7CE848P14U-1: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2025-10-23T04:07:35.000+0800', 'localizedDateTime': 'Oct 23, 2025 4:07:35 AM HKT'}
 
   Hosts: 13
@@ -29,8 +29,8 @@ Fetch Time: 2026-06-12 06:00:43 CST
 
   CPGs: 7
     SSD_r5: 98.9% (1026/1038 GiB) 1:1 SSD  **CRITICAL**
-    CPG_SAS_R6_6D2P: 99.3% (12353/12438 GiB) 2:1 FC  **CRITICAL**
-    CPG_SSD_R5_4D1P: 99.5% (5515/5544 GiB) 1.9:1 SSD  **CRITICAL**
+    CPG_SAS_R6_6D2P: 73.7% (13947/18918 GiB) 1.7:1 FC 
+    CPG_SSD_R5_4D1P: 80.5% (4800/5960 GiB) 2.2:1 SSD 
 
   Ports: 14 total | Offline: 0:3:1, 1:3:1
 
@@ -39,7 +39,7 @@ Fetch Time: 2026-06-12 06:00:43 CST
 
 ======================================================================
 [DR] TWDSSCP3PAR01  (https://10.247.64.46:8443)
-Fetch Time: 2026-06-12 06:01:07 CST
+Fetch Time: 2026-08-17 06:00:55 CST
 ======================================================================
   name                : TWDSSCP3PAR01
   systemWWN           : 2FF70002AC022985
@@ -48,8 +48,8 @@ Fetch Time: 2026-06-12 06:01:07 CST
   state               : Normal
 
   Control Nodes: 2 total, 2 online
-    7CE848P14N-0: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-11T03:08:13.000+0800', 'localizedDateTime': 'Apr 11, 2026 3:08:13 AM HKT'}
-    7CE848P14N-1: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-11T03:10:05.000+0800', 'localizedDateTime': 'Apr 11, 2026 3:10:05 AM HKT'}
+    7CE848P14N-0: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-11T03:06:13.000+0800', 'localizedDateTime': 'Apr 11, 2026 3:06:13 AM HKT'}
+    7CE848P14N-1: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-11T03:10:04.000+0800', 'localizedDateTime': 'Apr 11, 2026 3:10:04 AM HKT'}
 
   Hosts: 7
     TWDSSCPVMS01: VMware (ESXi), 9660 GiB, paths=4
@@ -57,13 +57,13 @@ Fetch Time: 2026-06-12 06:01:07 CST
     TWDSSCPA804P: RHE Linux 7.x, 8636 GiB, paths=4
     TWDSSCPVMS04: VMware (ESXi), 9660 GiB, paths=4
     TWDSSCPVMS02: VMware (ESXi), 9660 GiB, paths=4
-    TWDSSCPD801P: RHE Linux 7.x, 7610 GiB, paths=4
+    TWDSSCPD801P: RHE Linux 7.x, 7810 GiB, paths=4
     TWDSSCPVMS03: VMware (ESXi), 9660 GiB, paths=4
 
   CPGs: 7
     SSD_r5: 98.9% (1026/1038 GiB) 1:1 SSD  **CRITICAL**
-    CPG_SSD_R5_4D1P: 99.5% (5032/5056 GiB) 2.3:1 SSD  **CRITICAL**
-    CPG_SAS_R6_6D2P: 95.6% (2815/2946 GiB) 3.6:1 FC  **CRITICAL**
+    CPG_SSD_R5_4D1P: 99.7% (6349/6368 GiB) 1.8:1 SSD  **CRITICAL**
+    CPG_SAS_R6_6D2P: 97.0% (2856/2946 GiB) 3.6:1 FC  **CRITICAL**
 
   Ports: 14 total | Offline: 0:3:1, 1:3:1
 
@@ -72,7 +72,7 @@ Fetch Time: 2026-06-12 06:01:07 CST
 
 ======================================================================
 [UAT] TWDSSCP3PAR02  (https://10.247.64.92:8443)
-Fetch Time: 2026-06-12 06:01:31 CST
+Fetch Time: 2026-08-17 06:01:18 CST
 ======================================================================
   name                : TWDSSCP3PAR02
   systemWWN           : 2FF70002AC022981
@@ -81,8 +81,8 @@ Fetch Time: 2026-06-12 06:01:31 CST
   state               : Normal
 
   Control Nodes: 2 total, 2 online
-    7CE848P14J-0: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-11T03:07:36.000+0800', 'localizedDateTime': 'Apr 11, 2026 3:07:36 AM HKT'}
-    7CE848P14J-1: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-11T03:09:20.000+0800', 'localizedDateTime': 'Apr 11, 2026 3:09:20 AM HKT'}
+    7CE848P14J-0: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-11T03:05:47.000+0800', 'localizedDateTime': 'Apr 11, 2026 3:05:47 AM HKT'}
+    7CE848P14J-1: Normal, cache=100%, LED=GREEN_BLNK, uptime={'iso8601DateTime': '2026-04-11T03:09:21.000+0800', 'localizedDateTime': 'Apr 11, 2026 3:09:21 AM HKT'}
 
   Hosts: 9
     TWDSSCPVMS06: VMware (ESXi), 18432 GiB, paths=4
@@ -96,9 +96,9 @@ Fetch Time: 2026-06-12 06:01:31 CST
     TWDSSCPD102P: RHE Linux 7.x, 1675 GiB, paths=4
 
   CPGs: 7
-    CPG_SSD_R5_4D1P: 98.7% (4315/4372 GiB) 3.1:1 SSD  **CRITICAL**
+    CPG_SSD_R5_4D1P: 99.2% (4337/4372 GiB) 3.1:1 SSD  **CRITICAL**
     SSD_r5: 99.5% (2050/2060 GiB) 1:1 SSD  **CRITICAL**
-    CPG_SAS_R6_8D2P: 81.9% (3027/3694 GiB) 3.7:1 FC 
+    CPG_SAS_R6_8D2P: 79.9% (2952/3694 GiB) 3.8:1 FC 
 
   Ports: 14 total | Offline: 0:3:1, 1:3:1
 
